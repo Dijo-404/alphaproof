@@ -31,6 +31,7 @@ contract MockPool {
     uint24 public fee = 3000;
     uint160 public sqrtPriceX96;
     Seg[] public segs;
+    uint256 public oldest;
 
     constructor(address t0, address t1, int24 tick_, uint160 sqrtP) {
         token0 = t0;
@@ -41,6 +42,10 @@ contract MockPool {
 
     function setTick(int24 tick_) external {
         segs.push(Seg(block.timestamp, tick_));
+    }
+
+    function setOldest(uint256 ts) external {
+        oldest = ts;
     }
 
     function setSqrtPrice(uint160 sqrtP) external {
@@ -56,7 +61,7 @@ contract MockPool {
     }
 
     function cumAt(uint256 t) public view returns (int56) {
-        require(t >= segs[0].start, "OLD");
+        require(t >= segs[0].start && t >= oldest, "OLD");
         int256 c;
         for (uint256 i; i < segs.length && segs[i].start <= t; i++) {
             uint256 end = i + 1 < segs.length && segs[i + 1].start < t ? segs[i + 1].start : t;
