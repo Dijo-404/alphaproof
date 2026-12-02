@@ -48,6 +48,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Web `/login`: split layout with a 3D access-record card that previews the chosen mode, brass primary option, guest first with a "Get a wallet" link when no browser wallet is found, reserved wallet status line, pending state on both options, back link, block/UTC HUD and trust list (#35).
 - Web shell: dashboard has no sideways scroll at 390px, a pixel chart with fitted ticks and an abstention lane, counters that never show interim values, a sample-size note instead of "vs 0.0000", a brass "Verify these numbers" action, an All/Calls/Abstentions filter, a loading skeleton, and a sidebar with a block/UTC HUD, brass active rule, scrim drawer with Escape, and route fades that respect reduced motion (#35).
+- Web pages: `/verify` gets a mono run log with a brass progress rule, an animated MATCH/MISMATCH stamp, a brass-tinted Recomputed column with check glyphs, a mobile list view and a sticky, right-aligned mono prediction table; `/agent` renders answers as mono key-value blocks with bracketed refusals beside a live vault-limits rail that lights the rule a refusal hits; `/model` draws the Brier skill interval in HTML with a real axis and puts the UP and DOWN reliability plots side by side with one BACKTEST tag per card (#35).
 
 ### Fixed
 
