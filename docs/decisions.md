@@ -10,6 +10,7 @@ Values frozen at the gates. Once a row has a value, a who and a when, it changes
 | K (ticks) | 10 | Dijo | 22:31 Dec 2 | G1 failed, fallback 10 from `pick()`. Pool data 2026-11-29 16:59 to 2026-12-02 16:59 UTC, 865 grid points, 50 distinct TWAP ticks |
 | Base rates at H, K | 0.0279 UP, 0.0151 DOWN, n = 859 (BACKTEST) | Dijo | 22:31 Dec 2 | From `model/rates.py`: 24 UP and 13 DOWN events. Below the 10% floor, so most windows have no event |
 | Live model | v0 (BASELINE) | Dijo | 22:31 Dec 2 | Switch rule: NO EDGE shown for UP (BSS -13.58, 90% interval [-19.81, -7.30]) and DOWN (BSS -10.22, [-14.94, -5.33]) (BACKTEST). v1 stays BACKTEST, hash `0x65a49ea59def677789feb26ff896e5490d2449359db5f45b29b512d2b21e987f` |
+| TESTNET short-history mode | `MIN_HISTORY_MIN=40`, chain 133 only | `<Gokul>` | `<HH:MM Dec D>` | TESTNET short-history mode, MIN_HISTORY_MIN=40, v0 only, labelled. The testnet pool has less than the 6 h 35 min of TWAP history the default path needs. The grid covers what the pool holds, `mins_since_pool_move` caps at that span, and logs and `commits.jsonl` rows carry `SHORT_HISTORY` / `shortHistory`. v0 decides from `gap_bps` only, so scoring is unaffected. Refused on 177 |
 
 ## Vault
 

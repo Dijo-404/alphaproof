@@ -21,15 +21,16 @@ const evidence = new URL("../../evidence/", import.meta.url);
 const RESOLVE_GRACE = 15n;
 let cursor = 0n;
 let queue: Promise<unknown> = Promise.resolve();
+let historyMin = 0;
 
 function log(msg: string) {
-  const line = `${new Date().toISOString()} ${cfg.network} ${msg}`;
+  const line = `${new Date().toISOString()} ${cfg.network}${cfg.minHistoryMin ? " SHORT_HISTORY" : ""} ${msg}`;
   console.log(line);
   if (!cfg.dryRun) appendFileSync(new URL("keeper.log", evidence), line + "\n");
 }
 
 function record(row: object) {
-  appendFileSync(new URL("commits.jsonl", evidence), JSON.stringify({ network: cfg.network, ...row }) + "\n");
+  appendFileSync(new URL("commits.jsonl", evidence), JSON.stringify({ network: cfg.network, ...row, ...(cfg.minHistoryMin ? { shortHistory: true, historyMin } : {}) }) + "\n");
 }
 
 function errorName(e: unknown): string {
@@ -75,8 +76,11 @@ async function sendNow(
 
 async function features(): Promise<Features | null> {
   try {
-    const [candles, grid] = await Promise.all([cexCandles("5m", 20), poolTwapGrid()]);
-    return liveFeatures(candles, grid, grid[grid.length - 1].ts);
+    const [candles, grid] = await Promise.all([cexCandles("5m", 20), poolTwapGrid(cfg.minHistoryMin)]);
+    if (!cfg.minHistoryMin) return liveFeatures(candles, grid, grid[grid.length - 1].ts);
+    historyMin = (grid[grid.length - 1].ts - grid[0].ts) / 60;
+    log(`historyMin ${historyMin}`);
+    return liveFeatures(candles, grid, grid[grid.length - 1].ts, { minHistoryMin: cfg.minHistoryMin });
   } catch (e) {
     log(`features failed: ${errorName(e)}`);
     return null;

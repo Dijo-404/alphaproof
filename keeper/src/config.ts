@@ -43,6 +43,8 @@ const testnet = chainId === 133;
 const MAINNET_POOL = "0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC" as Address;
 const pool = address("POOL_ADDRESS", testnet) ?? MAINNET_POOL;
 if (testnet && pool.toLowerCase() === MAINNET_POOL.toLowerCase()) throw new Error("POOL_ADDRESS is the mainnet pool on chain 133");
+const shortHistory = !!env.MIN_HISTORY_MIN?.trim();
+if (shortHistory && !testnet) throw new Error("MIN_HISTORY_MIN is TESTNET only (CHAIN_ID 133)");
 
 export const cfg = {
   chainId,
@@ -58,6 +60,7 @@ export const cfg = {
   horizon: int("HORIZON", 1800, 900, 86_400),
   k: int("K_TICKS", 10, 1, 65_535),
   dryRun: env.DRY_RUN?.trim() === "1",
+  minHistoryMin: shortHistory ? int("MIN_HISTORY_MIN", 0, 40, 360) : undefined,
 };
 
 export function checkModel(name: "v0" | "v1", horizon: number, k: number, path?: string | URL) {

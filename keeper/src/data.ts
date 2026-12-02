@@ -9,6 +9,8 @@ const WINDOW = 600;
 const POINTS = (360 * 60 + 2100) / GRID + WINDOW / GRID;
 const poolAbi = parseAbi([
   "function observe(uint32[] secondsAgos) view returns (int56[] tickCumulatives, uint160[] secondsPerLiquidityCumulativeX128s)",
+  "function slot0() view returns (uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, uint8 feeProtocol, bool unlocked)",
+  "function observations(uint256 index) view returns (uint32 blockTimestamp, int56 tickCumulative, uint160 secondsPerLiquidityCumulativeX128, bool initialized)",
 ]);
 
 export async function cexCandles(interval: "1m" | "5m", limit: number): Promise<Candle[]> {
@@ -24,9 +26,22 @@ export async function cexCandles(interval: "1m" | "5m", limit: number): Promise<
   return candles.sort((a, b) => a.openMs - b.openMs);
 }
 
-export async function poolTwapGrid(): Promise<TwapPoint[]> {
+export function gridAgos(available?: number): number[] {
+  const n = available === undefined ? POINTS : Math.min(POINTS, Math.floor(available / GRID) + 1);
+  return Array.from({ length: Math.max(n, 0) }, (_, i) => (n - 1 - i) * GRID);
+}
+
+async function oldest(blockNumber: bigint): Promise<number> {
+  const [, , index, cardinality] = await pub.readContract({ address: cfg.pool, abi: poolAbi, functionName: "slot0", blockNumber });
+  const next = BigInt((index + 1) % cardinality);
+  const read = (i: bigint) => pub.readContract({ address: cfg.pool, abi: poolAbi, functionName: "observations", args: [i], blockNumber });
+  const o = await read(next);
+  return o[3] ? o[0] : (await read(0n))[0];
+}
+
+export async function poolTwapGrid(minHistoryMin?: number): Promise<TwapPoint[]> {
   const block = await pub.getBlock();
-  const agos = Array.from({ length: POINTS }, (_, i) => (POINTS - 1 - i) * GRID);
+  const agos = gridAgos(minHistoryMin ? Number(block.timestamp) - (await oldest(block.number)) : undefined);
   const [cum] = await pub.readContract({
     address: cfg.pool,
     abi: poolAbi,

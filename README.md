@@ -92,6 +92,7 @@ We rehearse on HSK testnet (chain 133, `https://testnet.hsk.xyz`, explorer [test
 
 - Deploy: `forge script ... --rpc-url hsk_testnet` needs `POOL_ADDRESS`, `ROUTER_ADDRESS`, `WHSK_ADDRESS` and `USDT_ADDRESS`, or it reverts.
 - Keeper: `CHAIN_ID=133` and `POOL_ADDRESS` (`HSK_TESTNET_RPC` is optional). It refuses the mainnet pool on 133. Log lines and `evidence/commits.jsonl` rows carry `TESTNET`.
+- Keeper short history: `MIN_HISTORY_MIN=40` (TESTNET only, refused on 177) lets the keeper decide on a pool younger than 6 h 35 min. Log lines carry `SHORT_HISTORY` and `commits.jsonl` rows get `shortHistory` and `historyMin`. v0 only.
 - Web: `NEXT_PUBLIC_CHAIN_ID=133` and `NEXT_PUBLIC_POOL_ADDRESS`. Leave `HSK_RPC_UPSTREAM` empty or point it at a testnet RPC. Every page shows a TESTNET badge and LIVE tags read "LIVE (TESTNET)".
 
 ## Team

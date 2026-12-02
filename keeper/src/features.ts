@@ -17,10 +17,17 @@ function closeAt(candles: Candle[], ts: number): number | null {
   return null;
 }
 
-export function liveFeatures(candles: Candle[], grid: TwapPoint[], now: number): Features | null {
+export function liveFeatures(
+  candles: Candle[],
+  grid: TwapPoint[],
+  now: number,
+  opts?: { minHistoryMin: number },
+): Features | null {
   const s30 = 1800 / GRID;
   const n = grid.length;
-  if (n <= s30 || grid[n - 1].ts !== now || grid[n - 1].ts - grid[0].ts < SINCE_CAP_MIN * 60 + GRID) return null;
+  const need = (opts ? opts.minHistoryMin : SINCE_CAP_MIN) * 60 + GRID;
+  if (n <= s30 || grid[n - 1].ts !== now || grid[n - 1].ts - grid[0].ts < need) return null;
+  const cap = opts ? Math.min(SINCE_CAP_MIN, (grid[n - 1].ts - grid[0].ts) / 60) : SINCE_CAP_MIN;
   if (grid.some((g, i) => i > 0 && g.ts - grid[i - 1].ts !== GRID)) return null;
   const past = Array.from({ length: 7 }, (_, j) => closeAt(candles, now - GRID * j));
   if (past.some((c) => c === null)) return null;
@@ -42,7 +49,7 @@ export function liveFeatures(candles: Candle[], grid: TwapPoint[], now: number):
     ret_30m: Math.log(c0 / closes[6]),
     vol_30m: vol,
     pool_chg_30m: tick - grid[n - 1 - s30].tick,
-    mins_since_pool_move: lastMove === null ? SINCE_CAP_MIN : Math.min((t - lastMove) / 60, SINCE_CAP_MIN),
+    mins_since_pool_move: lastMove === null ? cap : Math.min((t - lastMove) / 60, cap),
     hour_sin: Math.sin((2 * Math.PI * h) / 24),
     hour_cos: Math.cos((2 * Math.PI * h) / 24),
   };
