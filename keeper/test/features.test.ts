@@ -58,4 +58,15 @@ describe("liveFeatures", () => {
     expect(liveFeatures(candles, grid.slice(-6), NOW)).toBeNull();
     expect(liveFeatures(candles, grid.slice(-70), NOW)).toBeNull();
   });
+
+  it("returns null on stale or misaligned inputs", () => {
+    const { candles, grid } = inputs(20);
+    expect(liveFeatures(candles.slice(0, -2), grid, NOW)).toBeNull();
+    expect(liveFeatures([{ openMs: (NOW - 30000) * 1000, close: 1 }], grid, NOW)).toBeNull();
+    expect(liveFeatures(candles, grid, NOW + 300)).toBeNull();
+    const gappy = grid.map((g, i) => (i === 40 ? { ...g, ts: g.ts + 60 } : g));
+    expect(liveFeatures(candles, gappy, NOW)).toBeNull();
+    const zero = candles.map((c, i) => (i === 18 ? { ...c, close: 0 } : c));
+    expect(liveFeatures(zero, grid, NOW)).toBeNull();
+  });
 });

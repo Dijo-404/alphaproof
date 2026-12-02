@@ -12,7 +12,7 @@ export function meanTick(delta: bigint, window = 600): number {
 
 function closeAt(candles: Candle[], ts: number): number | null {
   for (let i = candles.length - 1; i >= 0; i--) {
-    if (candles[i].openMs + 300_000 <= ts * 1000) return candles[i].close;
+    if (candles[i].openMs + 300_000 <= ts * 1000) return candles[i].openMs + 600_000 > ts * 1000 ? candles[i].close : null;
   }
   return null;
 }
@@ -20,7 +20,8 @@ function closeAt(candles: Candle[], ts: number): number | null {
 export function liveFeatures(candles: Candle[], grid: TwapPoint[], now: number): Features | null {
   const s30 = 1800 / GRID;
   const n = grid.length;
-  if (n <= s30 || grid[n - 1].ts - grid[0].ts < SINCE_CAP_MIN * 60 + GRID) return null;
+  if (n <= s30 || grid[n - 1].ts !== now || grid[n - 1].ts - grid[0].ts < SINCE_CAP_MIN * 60 + GRID) return null;
+  if (grid.some((g, i) => i > 0 && g.ts - grid[i - 1].ts !== GRID)) return null;
   const past = Array.from({ length: 7 }, (_, j) => closeAt(candles, now - GRID * j));
   if (past.some((c) => c === null)) return null;
   const closes = past as number[];
@@ -35,7 +36,7 @@ export function liveFeatures(candles: Candle[], grid: TwapPoint[], now: number):
   const tick = grid[n - 1].tick;
   const pPool = 1.0001 ** tick * 1e12;
   const h = (now % 86400) / 3600;
-  return {
+  const f: Features = {
     gap_bps: ((c0 - pPool) / pPool) * 1e4,
     ret_5m: Math.log(c0 / closes[1]),
     ret_30m: Math.log(c0 / closes[6]),
@@ -45,4 +46,5 @@ export function liveFeatures(candles: Candle[], grid: TwapPoint[], now: number):
     hour_sin: Math.sin((2 * Math.PI * h) / 24),
     hour_cos: Math.cos((2 * Math.PI * h) / 24),
   };
+  return Object.values(f).every(Number.isFinite) ? f : null;
 }

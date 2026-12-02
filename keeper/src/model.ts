@@ -31,11 +31,21 @@ export function pV1(side: Side, f: Features): number {
   return 1 / (1 + Math.exp(-z));
 }
 
+function validSide(s: Side | undefined): boolean {
+  if (!s) return false;
+  const arrays = [s.mean, s.scale, s.coef];
+  const nums = [s.intercept, s.base_rate, s.delta, ...arrays.flat()];
+  return arrays.every((a) => Array.isArray(a) && a.length === FEATURES.length) &&
+    nums.every((x) => typeof x === "number" && Number.isFinite(x)) &&
+    s.scale.every((x) => x !== 0);
+}
+
 export function loadModel(name: "v0" | "v1", path?: string): Model {
   if (name === "v0") return { name, hash: V0_HASH, decide: v0 };
   const bytes = readFileSync(path ?? new URL("../../model/model_v1.json", import.meta.url));
   const m = JSON.parse(bytes.toString("utf8")) as V1;
-  if (m.features.join() !== FEATURES.join()) throw new Error("model_v1.json feature order differs from FEATURES");
+  if (m.features?.join() !== FEATURES.join()) throw new Error("model_v1.json feature order differs from FEATURES");
+  for (const dir of DIRS) if (!validSide(m[dir])) throw new Error(`model_v1.json: bad ${dir} side`);
   return {
     name,
     hash: keccak256(bytes),

@@ -89,4 +89,18 @@ describe("v1", () => {
     writeFileSync(bad, JSON.stringify({ ...obj, features: [...FEATURES].reverse() }));
     expect(() => loadModel("v1", bad)).toThrow();
   });
+
+  it("rejects a malformed side", () => {
+    const cases = [
+      { ...obj, up: { ...obj.up, coef: [0.5] } },
+      { ...obj, down: { ...obj.down, scale: [0, 1, 1, 1, 1, 1, 1, 1] } },
+      { ...obj, up: { ...obj.up, intercept: "1" } },
+      { ...obj, down: undefined },
+    ];
+    cases.forEach((c, i) => {
+      const bad = join(dir, `bad${i}.json`);
+      writeFileSync(bad, JSON.stringify(c));
+      expect(() => loadModel("v1", bad)).toThrow();
+    });
+  });
 });
