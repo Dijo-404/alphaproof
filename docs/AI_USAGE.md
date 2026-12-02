@@ -1,0 +1,24 @@
+# AI usage
+
+## No LLM in the decision path
+
+No large language model decides, sizes or sends anything.
+
+| Part | What decides | LLM |
+| --- | --- | --- |
+| Predictions (v0 BASELINE) | A fixed rule on the CEX to pool price gap, published with its hash | No |
+| Predictions (v1, only if the switch rule passes) | Logistic regression trained with scikit-learn; the exact file is hashed and committed on chain | No |
+| Abstains | The same rule or model, plus data checks | No |
+| Trades | `AgentVault` gates on chain; the keeper can only ask | No |
+| Scores | `PredictionLog` from the pool TWAP; `/verify` recomputes them in the browser | No |
+| `/agent` chat | Fixed intents matched by rules; refusals are real contract reverts read by simulation | No |
+
+An LLM chat is on the [roadmap](ROADMAP.md) as NOT LIVE YET. If it ships, it explains state only and never sends a transaction.
+
+## AI assistants used to build it
+
+| Tool | Used for |
+| --- | --- |
+| Claude (Anthropic), including Claude Code | Drafting docs, writing code and tests, reviewing diffs |
+
+The team reviewed everything these tools produced before it was merged. Contract, model, keeper and web tests, plus the on-chain `/verify` check, are the gate, not the assistant's word. Team members add any other tool they used to this table.

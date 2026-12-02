@@ -19,3 +19,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - `scripts/facts.mjs`: re-checks hard-coded chain facts and the open RPC, klines and block time items; exits 1 on a mismatch.
 - README, AGENTS.md task protocol, MIT license, `.gitignore`, `.editorconfig`, `.env.example` files.
 - `docs/PROOF.md`, `docs/decisions.md` and `docs/model-card.md` templates with `<placeholders>` and suggested vault params.
+- `docs/THREAT.md` (9 threats with mitigation and residual risk), `docs/AI_USAGE.md` and `docs/ROADMAP.md` (every item NOT LIVE YET).
