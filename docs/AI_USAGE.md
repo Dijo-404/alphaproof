@@ -21,4 +21,4 @@ An LLM chat is on the [roadmap](ROADMAP.md) as NOT LIVE YET. If it ships, it exp
 | --- | --- |
 | Claude (Anthropic), including Claude Code | Drafting docs, writing code and tests, reviewing diffs |
 
-The team reviewed everything these tools produced before it was merged. Contract, model, keeper and web tests, plus the on-chain `/verify` check, are the gate, not the assistant's word. Team members add any other tool they used to this table.
+AI agents wrote and pushed most of the code and docs straight to `main`, with no pull request step. The team reviews that work after it lands. Contract, model, keeper and web tests, plus the on-chain `/verify` check, are the gate, not the assistant's word. Team members add any other tool they used to this table.

@@ -29,5 +29,6 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Keeper runtime: config, CEX and pool TWAP fetch, `featuresHash` and `predHash`, commit, resolve and `postRef` loops, evidence logs, pm2 config (#10).
 
 ### Fixed
+- `docs/THREAT.md`, `docs/ROADMAP.md`, `docs/AI_USAGE.md`: match the contract (exit sandwich risk, uncapped params, keeper self-commit, loss cap overshoot), label fact-check numbers, name `verify-public.mjs` (#15).
 
 - Model card task and switch rule match the contract and keeper, `model_v1.json` format spelled out; H and K freeze labelled BACKTEST, TESTNET label added, `setParams` changes allowed after deploy (#16).

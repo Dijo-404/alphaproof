@@ -2,15 +2,15 @@
 
 What can go wrong with AlphaProof, what stops it, and what is left. Spec: [alphaproof.md](alphaproof.md), sections on `PredictionLog`, `AgentVault` and section 9.1.
 
-Status: NOT LIVE YET. Parameter values below are the suggested deploy values from the build doc. The deployed values live in `deployments/` and `docs/decisions.md`; check them there before you quote one.
+This page names parameters, not values. The deployed values are in `deployments/` and `docs/decisions.md`; check them there before you quote one.
 
 ## Actors
 
 | Actor | Can do | Cannot do |
 | --- | --- | --- |
 | Keeper (burner key) | Commit and abstain on `PredictionLog`; `postRef`, `buy` and `close` on `AgentVault` | Withdraw from the vault, change params, edit or delete a past prediction |
-| Owner (burner key) | `setPredictor`, `setKeeper`, `setParams` within the immutable hard caps, `pause`, `withdraw` | Raise a cap above the hard limit, renounce ownership, edit or delete a past prediction or score |
-| Anyone | `resolve(id)`, `reveal(...)`, `triggerStop()`, read every event and recompute every score | Commit, trade or move funds |
+| Owner (burner key) | `setPredictor`, `setKeeper`, `setParams`, `pause`, `withdraw` | Set `tradeUsdt`, `maxSlipBps`, `maxTwapDevTicks` or `maxRefDevBps` above its immutable hard limit, renounce ownership, edit or delete a past prediction or score |
+| Anyone | `resolve(id)`, `reveal(...)`, read every event and recompute every score; `triggerStop()`, which sells the open position once the 10-minute TWAP is `stopTicks` below entry | Commit, open a trade or withdraw funds |
 
 Trust labels used below, the same as in `AgentVault`: **trustless** (contract and pool data only), **keeper-attested** (we post it, the contract bounds it), **owner** (we control it).
 
@@ -19,8 +19,8 @@ Trust labels used below, the same as in `AgentVault`: **trustless** (contract an
 ### 1. Compromised keeper key
 
 - **Threat:** someone steals the keeper key from the VM and sends junk predictions or bad trades.
-- **Mitigation:** the key is a burner with a few HSK for gas and no user funds. It cannot withdraw from the vault. Every `buy` must pass the on-chain gates: per-trade cap, immutable `HARD_MAX_TRADE_USDT`, cooldown, daily loss cap, trades per day, one open position, a fresh committed UP prediction, TWAP deviation, reference deviation, slippage and post-trade deviation. The owner can revoke it with `setPredictor(keeper, false)`, `setKeeper` and `pause`. `.env` is `chmod 600` and never in git. Trust: trustless gates, owner recovery.
-- **Residual risk:** until the owner reacts, the attacker can make capped trades up to the daily loss cap and can commit junk predictions. Those predictions stay in the record for good and count in `scoreboard()`. They carry timestamps, so the window of the compromise is visible.
+- **Mitigation:** the key is a burner with a few HSK for gas and no user funds. It cannot withdraw from the vault. Every `buy` must pass the on-chain gates: per-trade cap, immutable `HARD_MAX_TRADE_USDT`, cooldown, daily loss cap, trades per day, one open position, TWAP deviation, slippage and post-trade deviation. The fresh UP prediction gate and the reference deviation gate do not bind a stolen keeper key: the same key is a predictor and calls `postRef`, so it can commit UP with any `pBps` and post a matching reference. The owner revokes the key with `setPredictor(keeper, false)` and `setKeeper`. `pause` stops `buy` but not `close`. `.env` is `chmod 600` and never in git. Trust: trustless gates, owner recovery.
+- **Residual risk:** until the owner reacts, the attacker can make capped trades until realised loss reaches the daily loss cap, plus one more trade, since the cap is checked before a buy and loss is counted only on close. With `dailyLossCapUsdt` set to 0 there is no loss cap. The attacker can also commit junk predictions. Those predictions stay in the record for good and count in `scoreboard()`. They carry timestamps, so the window of the compromise is visible.
 
 ### 2. Thin-pool manipulation
 
@@ -37,35 +37,35 @@ Trust labels used below, the same as in `AgentVault`: **trustless** (contract an
 ### 4. Sandwich and front-running
 
 - **Threat:** a searcher sees the keeper's `buy` in the mempool and sandwiches it, or trades on a public commit before the vault does.
-- **Mitigation:** trade size is small and capped by an immutable hard limit. `minOut` comes from the reference price minus `maxSlipBps`, so a sandwich that pushes the fill below it makes the router revert (`Too little received`). `PostTradeDeviation` and `TwapDeviation` refuse entries after a recent push. A front-run of a commit does not change the record: the probability was already on chain. Trust: trustless gates, keeper-attested reference.
-- **Residual risk:** a sandwich can still take up to `maxSlipBps` per trade, inside the daily loss cap. A front-run on our own commit can also move the pool in our favour; see threat 2.
+- **Mitigation:** trade size is small and capped by an immutable hard limit. On `buy`, `minOut` comes from the reference price minus `maxSlipBps`, so a sandwich that pushes the fill below it makes the router revert (`Too little received`). `TwapDeviation` refuses entries after a recent push; `PostTradeDeviation` bounds our own swap's impact. A front-run of a commit does not change the record: the probability was already on chain. Trust: trustless gates, keeper-attested reference.
+- **Residual risk:** a sandwich on a `buy` can still take up to `maxSlipBps`. `close` and `triggerStop` take `minOut` from the live pool spot in the same tx and run no TWAP or post-trade check. A sandwiched or forced-stop exit can lose up to the open position's value, at most `HARD_MAX_TRADE_USDT`. The daily loss cap only blocks later buys. A front-run on our own commit can also move the pool in our favour; see threat 2.
 
 ### 5. Selective silence
 
 - **Threat:** the agent only speaks when it feels sure, or stays quiet after a bad run, so the record looks better than it is.
-- **Mitigation:** every cycle ends in a commit or an on-chain `abstain(featuresHash, reason)` with a reason code: 1 no signal (v0), 2 inside the abstain band (v1), 3 data stale. `nAbstained` is in `scoreboard()` and `/verify` shows abstains next to predictions. The keeper runs every 10 minutes, so a missing cycle shows up as a gap in the event timeline. Trust: trustless for what was logged.
+- **Mitigation:** every cycle ends in a commit or an on-chain `abstain(featuresHash, reason)` with a reason code: 1 no signal (v0), 2 inside the abstain band (v1), 3 data stale. Each abstain is a public `Abstained` event on Blockscout and counts in `scoreboard().nAbstained`, which the landing scoreboard shows. The keeper runs every 10 minutes, so a missing cycle shows up as a gap in the event timeline. Trust: trustless for what was logged.
 - **Residual risk:** the contract cannot prove a cycle happened. If the keeper skips a cycle and logs nothing, there is only a gap. Gaps are visible, but their cause is our word.
 
 ### 6. Model swap after the fact
 
 - **Threat:** we claim a better model made a call after we see the outcome.
-- **Mitigation:** commit-reveal. `predHash = keccak256(abi.encode(modelHash, featuresHash, pBps, horizon, dir, thresholdTicks, nonce))` goes on chain before the outcome. `reveal` checks the hash on chain and emits `modelHash` and `featuresHash`. The v1 model hash is the keccak of the exact `model_v1.json` bytes. The nonce and features for every commit are published in `evidence/commits.jsonl`, so anyone can call `reveal`. `/verify` names the model from the revealed hash and shows "not revealed" otherwise. The switch rule from v0 to v1 is frozen in `docs/decisions.md` before use. Trust: trustless.
+- **Mitigation:** commit-reveal. `predHash = keccak256(abi.encode(modelHash, featuresHash, pBps, horizon, dir, thresholdTicks, nonce))` goes on chain before the outcome. `reveal` checks the hash on chain and emits `modelHash` and `featuresHash`. The v1 model hash is the keccak of the exact `model_v1.json` bytes. The nonce and features for every commit are published in `evidence/commits.jsonl`, so anyone can call `reveal`. `/verify` names the model from the revealed hash and shows "not revealed" otherwise. The switch rule from v0 to v1 is in `docs/model-card.md`, and the choice is recorded in `docs/decisions.md` before use. Trust: trustless.
 - **Residual risk:** reveal is optional. An unrevealed prediction still counts in the score but carries no model name. A committed model hash shows which model made a call, not that the model was trained honestly; that rests on the walk-forward report in `docs/BACKTEST.md`.
 
 ### 7. RPC failure and `OLD` (VOID)
 
 - **Threat:** the RPC fails, or nobody resolves a prediction until the pool's observation history no longer covers its end window. `observe` then reverts `OLD`.
-- **Mitigation:** when features cannot be computed, the keeper logs `abstain(..., 3)` instead of guessing. `resolve` turns a prediction whose window is gone into VOID instead of scoring it, and counts it in `nVoid`. Anyone can call `resolve`, not only the keeper, and the keeper resolves within minutes of the horizon. A second RPC URL is kept ready. Trust: trustless.
-- **Residual risk:** VOID predictions drop out of the Brier score. Someone could let bad calls go VOID by not resolving them for about 3 days. `nVoid` is public, so check it: a high VOID count is a warning sign.
+- **Mitigation:** when input data is stale or missing but the chain RPC works, the keeper logs `abstain(..., 3)` instead of guessing. A full RPC outage cannot send an abstain either, so it shows as a gap (threat 5) until the backup RPC URL is used. `resolve` turns a prediction whose window is gone into VOID instead of scoring it, and counts it in `nVoid`. Anyone can call `resolve`, not only the keeper, and the keeper resolves within minutes of the horizon. Trust: trustless.
+- **Residual risk:** VOID predictions drop out of the Brier score. Someone could let bad calls go VOID by not resolving them for at least 3 days (between 3 and 7 days at the 2 Dec fact check, UNVERIFIED now). `nVoid` is public, so check it: a high VOID count is a warning sign.
 
 ### 8. Owner key compromise
 
 - **Threat:** someone steals the owner key.
-- **Mitigation:** the owner is a burner key that is not used on the VM. Ownership transfer is two-step (`Ownable2Step`) and `renounceOwnership` is disabled. The owner cannot raise any vault cap above its immutable hard limit, and cannot edit or delete any prediction, resolution or score. The vault holds only a small amount. Trust: owner.
-- **Residual risk:** the attacker can `withdraw` all vault funds, replace the keeper, pause the vault and add new predictors. `scoreboard()` sums every predictor, so predictions from an added address would mix into the totals. Each `PredictionCommitted` event carries the predictor address, so those rows can be told apart.
+- **Mitigation:** the owner is a burner key that is not used on the VM. Ownership transfer is two-step (`Ownable2Step`) and `renounceOwnership` is disabled. Only `tradeUsdt`, `maxSlipBps`, `maxTwapDevTicks` and `maxRefDevBps` have immutable hard limits. The owner cannot edit or delete any prediction, resolution or score. The vault holds only a small amount. Trust: owner.
+- **Residual risk:** the attacker can `withdraw` all vault funds and set the uncapped params freely: `dailyLossCapUsdt` to 0 (no loss cap), `maxTradesPerDay` up to 255, `cooldown` to 0, and any `refMaxAge`, `minPBps` or `stopTicks`. The attacker can also replace the keeper, pause the vault and add new predictors. `scoreboard()` sums every predictor, so predictions from an added address would mix into the totals. Each `PredictionCommitted` event carries the predictor address, so those rows can be told apart.
 
 ### 9. Over-claiming from small samples
 
 - **Threat:** we, or a reader, treat a handful of resolved calls as proof of skill.
-- **Mitigation:** every number carries a label: LIVE, BACKTEST, BASELINE, SIMULATED or NOT LIVE YET. Live calls use the v0 BASELINE unless the walk-forward backtest shows Brier skill over climatology with a 90% block-bootstrap interval above zero in both directions. Scores are shown next to climatology and the base rates. `/agent` prints "small sample, not evidence of skill" with every score. We do not lower `K` to make more hits. The repo and site avoid return and performance wording. Trust: our process, checked in public.
-- **Residual risk:** the live window of a hackathon is hours, not weeks, so any LIVE score is noisy. A backtest on about 3 days of data is noisy too. Read every result as a record to check, not as evidence of an edge.
+- **Mitigation:** every number carries a label: LIVE, BACKTEST, BASELINE, SIMULATED or NOT LIVE YET. Live calls use the v0 BASELINE unless the walk-forward backtest shows Brier skill over climatology with a 90% block-bootstrap interval above zero, per the switch rule in `docs/model-card.md`. Scores are shown next to climatology, and the base rates are in `docs/decisions.md` and `docs/BACKTEST.md`. `/agent` prints "small sample, not evidence of skill" with every score. We do not lower `K` to make more hits. The repo and site avoid return and performance wording. Trust: our process, checked in public.
+- **Residual risk:** the live window of a hackathon is hours, not weeks, so any LIVE score is noisy. A backtest on about 3 days of data (the pool history reachable at the 2 Dec fact check, UNVERIFIED now) is noisy too. Read every result as a record to check, not as evidence of an edge.
