@@ -1,0 +1,67 @@
+import { readFileSync } from "node:fs";
+import {
+  createPublicClient,
+  createWalletClient,
+  defineChain,
+  http,
+  isAddress,
+  type Abi,
+  type Address,
+  type Hex,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+
+const env = process.env;
+
+function address(name: string, required: boolean): Address | undefined {
+  const v = env[name]?.trim();
+  if (!v) {
+    if (required) throw new Error(`missing ${name}`);
+    return undefined;
+  }
+  if (!isAddress(v)) throw new Error(`bad address in ${name}`);
+  return v;
+}
+
+function int(name: string, fallback: number): number {
+  const v = env[name]?.trim();
+  const n = v ? Number(v) : fallback;
+  if (!Number.isInteger(n) || n <= 0) throw new Error(`bad integer in ${name}`);
+  return n;
+}
+
+function abi(name: string): Abi {
+  return JSON.parse(readFileSync(new URL(`../../abi/${name}.json`, import.meta.url), "utf8"));
+}
+
+const model = env.MODEL?.trim() || "v0";
+if (model !== "v0" && model !== "v1") throw new Error("MODEL must be v0 or v1");
+
+export const cfg = {
+  rpc: env.HSK_MAINNET_RPC?.trim() || "https://mainnet.hsk.xyz",
+  log: address("LOG_ADDRESS", true)!,
+  vault: address("VAULT_ADDRESS", false),
+  pool: address("POOL_ADDRESS", false) ?? ("0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC" as Address),
+  model: model as "v0" | "v1",
+  horizon: int("HORIZON", 1800),
+  k: int("K_TICKS", 10),
+  dryRun: env.DRY_RUN?.trim() === "1",
+};
+
+const key = env.KEEPER_PRIVATE_KEY?.trim();
+if (!key && !cfg.dryRun) throw new Error("missing KEEPER_PRIVATE_KEY");
+
+export const hsk = defineChain({
+  id: 177,
+  name: "HashKey Chain",
+  nativeCurrency: { name: "HashKey", symbol: "HSK", decimals: 18 },
+  rpcUrls: { default: { http: [cfg.rpc] } },
+  blockExplorers: { default: { name: "Blockscout", url: "https://hashkey.blockscout.com" } },
+});
+
+export const logAbi = abi("PredictionLog");
+export const vaultAbi = abi("AgentVault");
+
+export const account = key ? privateKeyToAccount(key as Hex) : undefined;
+export const pub = createPublicClient({ chain: hsk, transport: http(cfg.rpc) });
+export const wallet = account ? createWalletClient({ account, chain: hsk, transport: http(cfg.rpc) }) : undefined;
