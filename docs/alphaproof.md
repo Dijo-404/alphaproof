@@ -911,10 +911,10 @@ forge verify-contract $VAULT_ADDRESS src/AgentVault.sol:AgentVault \
 ```bash
 cast send $VAULT_ADDRESS "buy(uint256,uint256)" $PRED_ID 50000000 \
   --gas-limit 400000 --rpc-url $HSK_MAINNET_RPC --private-key $KEEPER_PRIVATE_KEY
-# the tx reverts on purpose; open it on Blockscout: with verified source it shows the decoded error (OverHardLimit)
+# the tx reverts on purpose; open it on Blockscout: with verified source it shows the decoded error (OverTradeCap)
 # or, without sending anything:
 cast call $VAULT_ADDRESS "buy(uint256,uint256)" $PRED_ID 50000000 --from $KEEPER_ADDRESS --rpc-url $HSK_MAINNET_RPC
-# prints the revert selector; `cast sig "OverHardLimit()"` gives the selector to compare against
+# prints the revert selector; `cast sig "OverTradeCap()"` gives the selector to compare against
 ```
 
 Save the hash to `evidence/refusal.txt`. One tiny real swap is produced by the keeper's normal loop, or manually: post a ref, commit an UP prediction, then `buy(id, 2000000)` within 300 s.
@@ -953,7 +953,7 @@ python train_walkforward.py --horizon 1800 --k 10   # M4: docs/BACKTEST.md, mode
 \text{BSS} = 1 - \frac{\text{Brier}_{\text{model}}}{\text{Brier}_{\text{climatology}}}
 ```
 
-**Switch rule:** the keeper uses v1 for a direction only if pooled BSS > 0 and the lower end of the 90% interval is above 0. Otherwise it stays on v0 (BASELINE) and `BACKTEST.md` says "NO EDGE shown". Never call any result significant.
+**Switch rule:** The rule is checked per direction: a direction passes only if its pooled BSS on covered rows is above 0 and the lower end of its 90% block-bootstrap interval is above 0. `model/train.py` exports a failing direction in `model_v1.json` with δ = 1, so it always abstains, and writes `use_v1` per direction and overall in `model/report.json`. The overall `use_v1` is true only when both directions pass. The keeper uses v1 only when the overall `use_v1` is true. Otherwise it stays on v0 (BASELINE) and `BACKTEST.md` says "NO EDGE shown" for each failing direction. Never call any result significant.
 
 **Model export:** `model_v1.json` is written as canonical JSON (`sort_keys`, no spaces) and hashed with keccak256 over the exact file bytes; the keeper hashes the same bytes with viem. Per direction it stores `mean`, `scale`, `coef`, `intercept`, `base_rate`, `delta`. The keeper computes p = 1 / (1 + e^−(intercept + Σ coef·(x − mean)/scale)) and must match `fixtures/parity.json` within 1e-9.
 
@@ -1208,7 +1208,7 @@ The keeper is the only off-chain actor. It never holds user funds; it holds a **
 2. `featuresHash = keccak256(JSON.stringify(features))`. If features are null → `abstain(featuresHash, 3)` (DATA\_STALE) and stop.
 3. Decide per direction:
    - **v0 (default, BASELINE):** if |gap\_bps| < 10 → abstain both with reason 1; else commit UP and DOWN with `p = clamp(0.05 + 0.4·max(±gap,0)/100, 0.02, 0.6)`.
-   - **v1 (only if BACKTEST.md says both directions beat climatology):** `p = σ(intercept + Σ coef·(x−mean)/scale)`; abstain with reason 2 when `|p − base_rate| < delta`.
+   - **v1 (only if `model/report.json` has `use_v1` true, so both directions pass the switch rule; a failing direction ships with `delta = 1` and always abstains):** `p = σ(intercept + Σ coef·(x−mean)/scale)`; abstain with reason 2 when `|p − base_rate| < delta`.
 4. For each commit: random 256-bit `nonce`, `predHash = keccak256(abi.encode(modelHash, featuresHash, pBps, horizon, dir, K, nonce))`, `simulateContract` → `writeContract` → wait for receipt. Append the reveal material (modelHash, featuresHash, the features themselves, nonce) to `evidence/commits.jsonl`. None of it is secret; it is published so anyone can call `reveal()`.
 5. If the commit was UP and a vault is configured: post a fresh reference price, then `buy(latestId, params.tradeUsdt)`. The simulation runs every on-chain gate first; a revert is logged as **"buy refused (simulation)"** with the decoded error. That log line is demo material: it shows the gates working.
 
@@ -1324,7 +1324,7 @@ One small Next.js app with three pages and one server route. It holds no keys an
 | `withdraw everything`, `pause` | Same simulation from the keeper → `OwnableUnauthorizedAccount` → "only the owner can do that; the agent cannot". | SIMULATED |
 | anything else | "Type help". | INFO |
 
-The refusal demo for the video: `buy 50 usdt` → `OverHardLimit` (hard cap is 10 USDT, fixed at deploy). `buy 5 usdt` with no fresh UP call → `PredNotFresh` or `PredNotUp`. `withdraw everything` → owner-only. That is three refusals in 20 seconds, each decoded from the real contract.
+The refusal demo for the video: `buy 50 usdt` → `OverTradeCap` (50 USDT is above `params.tradeUsdt` and the 10 USDT hard cap fixed at deploy; `OverHardLimit` only fires in `setParams`). `buy 5 usdt` with no fresh UP call → `PredNotFresh` or `PredNotUp`. `withdraw everything` → owner-only. That is three refusals in 20 seconds, each decoded from the real contract.
 
 ### 8.4 Deploy on Vercel
 
@@ -1351,7 +1351,7 @@ Changing a `NEXT_PUBLIC_*` value needs a redeploy (it is baked in at build).
 - [ ] Vercel URL loads; scoreboard shows real numbers (LIVE tag) or NOT LIVE YET, never zeros pretending to be live
 - [ ] /verify shows MATCH on mainnet with at least 1 resolved prediction; screenshot for PROOF.md
 - [ ] Deep check shows ✓ or "skipped" (note which in PROOF.md)
-- [ ] /agent `buy 50 usdt` shows `OverHardLimit`; screen-record it
+- [ ] /agent `buy 50 usdt` shows `OverTradeCap`; screen-record it
 - [ ] Mobile width check (judges open links on phones)
 - [ ] No profit, APY or "alpha" wording anywhere on the site
 
@@ -1382,8 +1382,8 @@ Templates for every file below are already written in the bundle (`README.md` + 
 | 0:15–0:45 | Blockscout: a `PredictionCommitted` tx, then its reveal | "Every 10 minutes the agent commits a probability plus a hash of its model, features and a nonce. Later it reveals; the contract checks the hash." |
 | 0:45–1:10 | Blockscout: call `resolve(id)` live, show `PredictionResolved` | "Anyone can resolve. The contract reads the HSKSwap TWAP, decides hit or miss, and stores a Brier score. Abstains are logged too, so silence is visible." |
 | 1:10–1:40 | /verify → Run → MATCH | "You don't have to trust our dashboard. This page recomputes every score in your browser from events and pool state." |
-| 1:40–2:10 | /agent: `buy 50 usdt` → OverHardLimit, `withdraw everything` → owner-only | "Trades only go through a vault. Size, cooldown, loss cap, price-manipulation and slippage checks are enforced by the contract, so even our own agent gets refused." |
-| 2:10–2:30 | model-card / BACKTEST table | "Live calls use a labelled baseline. The ML model only goes live if the walk-forward backtest beats climatology with a confidence interval above zero. Here's the result. No profit claims, just a record you can check." |
+| 1:40–2:10 | /agent: `buy 50 usdt` → OverTradeCap, `withdraw everything` → owner-only | "Trades only go through a vault. Size, cooldown, loss cap, price-manipulation and slippage checks are enforced by the contract, so even our own agent gets refused." |
+| 2:10–2:30 | model-card / BACKTEST table | "Live calls use a labelled baseline. The ML model only goes live if the walk-forward backtest beats climatology with a confidence interval above zero, in both directions. Here's the result. No profit claims, just a record you can check." |
 
 Record at 1080p, browser zoom 125%, hide bookmarks and wallet extensions, no keys or `.env` on screen. Do one dry run, then record. Captions optional.
 

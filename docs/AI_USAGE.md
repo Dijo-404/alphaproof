@@ -7,7 +7,7 @@ No large language model decides, sizes or sends anything.
 | Part | What decides | LLM |
 | --- | --- | --- |
 | Predictions (v0 BASELINE) | A fixed rule on the CEX to pool price gap, published with its hash | No |
-| Predictions (v1, only if the switch rule passes) | Logistic regression trained with scikit-learn; the exact file is hashed and committed on chain | No |
+| Predictions (v1, only if both directions pass the switch rule) | Logistic regression trained with scikit-learn; the exact file is hashed and committed on chain | No |
 | Abstains | The same rule or model, plus data checks | No |
 | Trades | `AgentVault` gates on chain; the keeper can only ask | No |
 | Scores | `PredictionLog` from the pool TWAP; `/verify` recomputes them in the browser | No |

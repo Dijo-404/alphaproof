@@ -38,6 +38,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Fixed
 
 - Keeper exits at startup with a clear error when `MODEL=v1` and `model_v1.json` `horizon` or `k` differ from `HORIZON` or `K_TICKS`; v0 skips the check (#29).
+- Docs: the `buy 50 usdt` refusal demo reverts with `OverTradeCap` (`OverHardLimit` is `setParams` only), and the switch rule is checked per direction with a failing direction exported at δ = 1 and `use_v1` in `model/report.json`, as in `model/train.py` (#31).
 - Parity fixture now covers the 360-minute cap after a real pool move, `python parity.py --check` fails when `fixtures/features.json` is stale, and the v1 parity test requires at least one row (#18).
 - Keeper sends one tx at a time, writes reveal material as soon as a commit tx is sent, keeps resolving when vault `close` fails, caps the `postRef` time at the block time, range-checks `HORIZON` and `K_TICKS` against the contract and `model_v1.json`, and prints `postRef` and `buy` in a dry run (#10).
 - `docs/THREAT.md`, `docs/ROADMAP.md`, `docs/AI_USAGE.md`: match the contract (exit sandwich risk, uncapped params, keeper self-commit, loss cap overshoot), label fact-check numbers, name `verify-public.mjs` (#15).

@@ -83,7 +83,7 @@ Both are strict. The TWAP tick rounds toward negative infinity, as in `Twap.mean
 
 ## Switch rule
 
-The keeper runs one model for both directions. It uses v1 only if both UP and DOWN pass: pooled BSS > 0 and the lower end of the 90% interval above 0. Otherwise it stays on v0 (BASELINE) and `docs/BACKTEST.md` says "NO EDGE shown". No result is called significant.
+The rule is checked per direction: a direction passes only if its pooled BSS on covered rows is above 0 and the lower end of its 90% block-bootstrap interval is above 0. `model/train.py` exports a failing direction in `model_v1.json` with δ = 1, so it always abstains, and writes `use_v1` per direction and overall in `model/report.json`. The overall `use_v1` is true only when both directions pass. The keeper runs one model for both directions and uses v1 only when the overall `use_v1` is true. Otherwise it stays on v0 (BASELINE) and `docs/BACKTEST.md` says "NO EDGE shown" for each failing direction. No result is called significant.
 
 ## Results
 
