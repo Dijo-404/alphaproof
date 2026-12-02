@@ -12,7 +12,11 @@ def cex_close_at(cex: pd.DataFrame, ts: int) -> float | None:
 
 
 def build(cex: pd.DataFrame, pool: pd.DataFrame, horizon: int, k: int) -> pd.DataFrame:
+    if horizon % GRID:
+        raise ValueError(f"horizon {horizon} is not a multiple of {GRID}")
     pool = pool.sort_values("ts").reset_index(drop=True)
+    if (pool.ts.diff().dropna() != GRID).any():
+        raise ValueError("pool grid has gaps")
     cex = cex.sort_values("open_ms").reset_index(drop=True)
     tick_at = dict(zip(pool.ts, pool.twap_tick))
     h_steps, s30 = horizon // GRID, 1800 // GRID
@@ -21,11 +25,14 @@ def build(cex: pd.DataFrame, pool: pd.DataFrame, horizon: int, k: int) -> pd.Dat
     for i, t in enumerate(pool.ts):
         if i > 0 and pool.twap_tick[i] != pool.twap_tick[i - 1]:
             last_move = t
-        since.append(SINCE_CAP_MIN if last_move is None else min((t - last_move) / 60, SINCE_CAP_MIN))
+        if last_move is not None:
+            since.append(min((t - last_move) / 60, SINCE_CAP_MIN))
+        else:
+            since.append(SINCE_CAP_MIN if t - pool.ts[0] >= SINCE_CAP_MIN * 60 else None)
 
     rows = []
     for i, t in enumerate(pool.ts):
-        if i < s30:
+        if i < s30 or since[i] is None:
             continue
         past = [cex_close_at(cex, t - 300 * j) for j in range(7)]
         if None in past:

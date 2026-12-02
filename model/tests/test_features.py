@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from common import FEATURES, GRID, SINCE_CAP_MIN, label
 from features import build, cex_close_at
@@ -53,8 +54,8 @@ def test_label_matches_contract():
     k, horizon = 10, 1800
     steps = horizon // GRID
     for move, up, down in [(k, 0, 0), (-k, 0, 0), (k + 1, 1, 0), (-k - 1, 0, 1), (0, 0, 0)]:
-        cex, pool = make(n=60, ticks=[100] * 40 + [100 + move] * 20)
-        row = build(cex, pool, horizon, k).set_index("ts").loc[pool.ts[40 - steps]]
+        cex, pool = make(n=120, ticks=[100] * 100 + [100 + move] * 20)
+        row = build(cex, pool, horizon, k).set_index("ts").loc[pool.ts[100 - steps]]
         assert (row.base_tick, row.end_tick, row.y_up, row.y_down) == (100, 100 + move, up, down)
 
 
@@ -71,9 +72,24 @@ def test_since_cap():
     cex, pool = make(n=160, ticks=[0] * 10 + [7] * 150)
     df = build(cex, pool, 1800, 10).set_index("ts")
     move_t = pool.ts[10]
-    assert df.loc[pool.ts[6], "mins_since_pool_move"] == SINCE_CAP_MIN
+    assert pool.ts[6] not in df.index
     assert df.loc[move_t, "mins_since_pool_move"] == 0
     assert df.loc[move_t + 355 * 60, "mins_since_pool_move"] == 355
     assert df.loc[move_t + 360 * 60, "mins_since_pool_move"] == 360
     assert df.loc[move_t + 600 * 60, "mins_since_pool_move"] == 360
     assert df.mins_since_pool_move.max() == 360
+
+
+def test_since_unknown_rows_skipped():
+    cex, pool = make(n=100, ticks=[0] * 100)
+    df = build(cex, pool, 1800, 10)
+    assert df.ts.min() == pool.ts[72]
+    assert (df.mins_since_pool_move == SINCE_CAP_MIN).all()
+
+
+def test_rejects_bad_horizon_and_gaps():
+    cex, pool = make()
+    with pytest.raises(ValueError):
+        build(cex, pool, 1000, 10)
+    with pytest.raises(ValueError):
+        build(cex, pool.drop(index=[20, 21]), 1800, 10)
