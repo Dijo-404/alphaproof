@@ -33,6 +33,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Keeper runtime: config, CEX and pool TWAP fetch, `featuresHash` and `predHash`, commit, resolve and `postRef` loops, evidence logs, pm2 config (#10).
 - `AgentVault` Foundry tests for the buy/close round trip, spot price helper, each gate, roles, stop and close (#2).
 - Python/TypeScript parity: `model/parity.py` writes the SYNTHETIC `model/fixtures/features.json` (3 timestamps); `keeper/test/parity.test.ts` checks `liveFeatures` and, when `model_v1.json` and `fixtures/parity.json` exist, the v1 hash and p, all within 1e-9 (#18).
+- CI model job runs `python parity.py --check` so a stale `model/fixtures/features.json` fails; `.gitignore` ignores `.claude/` agent worktrees (#30).
 
 ### Fixed
 
