@@ -31,6 +31,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Parity fixture now covers the 360-minute cap after a real pool move, `python parity.py --check` fails when `fixtures/features.json` is stale, and the v1 parity test requires at least one row (#18).
 - Keeper sends one tx at a time, writes reveal material as soon as a commit tx is sent, keeps resolving when vault `close` fails, caps the `postRef` time at the block time, range-checks `HORIZON` and `K_TICKS` against the contract and `model_v1.json`, and prints `postRef` and `buy` in a dry run (#10).
 - `docs/THREAT.md`, `docs/ROADMAP.md`, `docs/AI_USAGE.md`: match the contract (exit sandwich risk, uncapped params, keeper self-commit, loss cap overshoot), label fact-check numbers, name `verify-public.mjs` (#15).
 - Model card task and switch rule match the contract and keeper, `model_v1.json` format spelled out; H and K freeze labelled BACKTEST, TESTNET label added, `setParams` changes allowed after deploy (#16).

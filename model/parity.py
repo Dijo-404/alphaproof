@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -21,7 +22,7 @@ def ticks(kind: str, rng: np.random.Generator) -> list[int]:
         return (np.cumsum(rng.choice([0, 0, 0, 4, -4, 11, -11], size=POINTS)) - 301534).tolist()
     if kind == "flat":
         return [-301534] * POINTS
-    return [-301534] * (POINTS - 19) + [-301521] * 19
+    return [-301534] * 4 + [-301521] * (POINTS - 4)
 
 
 def case(now: int, kind: str, seed: int) -> dict:
@@ -41,8 +42,14 @@ def main() -> None:
     cases = [case(now, kind, seed) for seed, (now, kind) in enumerate(zip(NOWS, ["walk", "flat", "step"]))]
     data = {"label": "SYNTHETIC", "note": "SYNTHETIC inputs for Python/TypeScript feature parity, not market data",
             "features": FEATURES, "cases": cases}
+    text = json.dumps(data, indent=1) + "\n"
+    if "--check" in sys.argv:
+        if not OUT.exists() or OUT.read_text() != text:
+            sys.exit(f"{OUT} is stale: run python parity.py")
+        print(f"{OUT} is up to date")
+        return
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps(data, indent=1) + "\n")
+    OUT.write_text(text)
     print(f"wrote {OUT} ({len(cases)} SYNTHETIC cases)")
 
 

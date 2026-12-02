@@ -36,6 +36,7 @@ describe.skipIf(!v1)("v1 parity with model/train.py export", () => {
     };
     const raw = read("model_v1.json");
     expect(loadModel("v1").hash).toBe(parity.model_hash);
+    expect(parity.rows.length).toBeGreaterThan(0);
     for (const r of parity.rows) {
       expect(Math.abs(pV1(raw.up, r.features) - r.p_up)).toBeLessThan(1e-9);
       expect(Math.abs(pV1(raw.down, r.features) - r.p_down)).toBeLessThan(1e-9);
