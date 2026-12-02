@@ -2,7 +2,7 @@
 
 An AI trading agent on HSKSwap that commits every prediction, and every abstention, on HSK Chain before the outcome. The contract scores each call from the pool's own TWAP, and the agent can only trade through a vault it cannot bypass.
 
-We claim a verifiable record, not trading returns.
+We claim a verifiable record, not trading results.
 
 Built for HSK Chain Seoul, Track 1 (AI Agent Trading).
 
@@ -43,7 +43,7 @@ Anything in `<angle brackets>` is not deployed yet.
 
 ## How it works
 
-1. Every 10 minutes the keeper computes features from the HashKey Global order book and the HSKSwap pool, then commits a probability and a hash of its model, features and a nonce to `PredictionLog`. If it sees no edge, it records an abstention instead.
+1. Every 10 minutes the keeper computes features from HashKey Global 5-minute candles and the HSKSwap pool TWAP, then commits a probability and a hash of its model, features and a nonce to `PredictionLog`. If it sees no edge, it records an abstention instead.
 2. After the horizon, anyone can call `resolve(id)`. The contract reads the pool's 10-minute TWAP, decides hit or miss, and adds a Brier score to an on-chain sum.
 3. Trades go only through `AgentVault`. It checks size, cooldown, daily loss, TWAP deviation, reference-price deviation and slippage on chain, so the agent's own key gets refused when it breaks a rule.
 4. `/verify` recomputes every score in the browser from chain events and pool state, and compares the result with `scoreboard()`.
@@ -104,7 +104,7 @@ Work is split into GitHub issues that can run in parallel. Read [AGENTS.md](AGEN
 
 ## Safety
 
-The keeper holds a burner key with capped permissions and cannot withdraw vault funds. Never commit keys or `.env` files. Nothing here is financial advice, and no part of this project makes a claim about returns.
+The keeper holds a burner key with capped permissions and cannot withdraw vault funds. Never commit keys or `.env` files. Nothing here is financial advice, and no part of this project makes a performance claim.
 
 ## License
 

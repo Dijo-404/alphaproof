@@ -34,3 +34,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Model card task and switch rule match the contract and keeper, `model_v1.json` format spelled out; H and K freeze labelled BACKTEST, TESTNET label added, `setParams` changes allowed after deploy (#16).
 - Keeper `liveFeatures` returns null on stale candles, a grid not ending at `now`, grid gaps or non-finite values; `loadModel("v1")` rejects malformed sides (#9).
 - Web `/verify` pulls only the 4 prediction events, so owner, predictor and abstain events no longer cause MISMATCH; shows NOTHING RESOLVED YET instead of MATCH when nothing is resolved; neutral deep-check skip note (#12).
+- Judge docs: keeper sends no reveals, `/agent` buy refusal and resolve race described as they happen, planned vault values labelled, `BadRef`/`NoPosition`/`StopNotHit` gates and keeper-attested close reasons added, README features come from candles (#14).
