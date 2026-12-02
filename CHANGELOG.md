@@ -17,6 +17,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Web scaffold (Next.js 14) with `lib/chain.ts`.
 - Web `/verify` page: recomputes outcomes, Brier and the pool TWAP (last 10) from chain events and compares them with `scoreboard()`.
 - Model `common.py` with label and rounding tests.
+- Model `fetch.py` writes HashKey Global 5m candles and the pool TWAP grid (`cex_5m.csv`, `pool_grid.csv`).
 - Model `rates.py`: UP/DOWN base-rate table for K in {5, 10, 20, 30} and H in {1800, 7200}, saved to `data/rates.csv`, with `pick` for K and H.
 - Model `features.py` feature builder with no-lookahead, contract label and since-cap tests. It skips rows whose `mins_since_pool_move` is unknown and rejects off-grid horizons and pool grid gaps (#6).
 - Keeper `liveFeatures`, `meanTick`, v0 BASELINE rule with `V0_HASH`, and v1 logistic loader hashed over raw file bytes, with tests.
