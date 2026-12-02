@@ -1,14 +1,23 @@
 import { parseArgs } from "node:util";
 
-const { values: flags } = parseArgs({
-  options: { log: { type: "string" }, from: { type: "string" }, rpc: { type: "string" } },
+const USAGE = "usage: node scripts/verify.mjs --log <address> --from <block> [--rpc <url>]";
+process.on("uncaughtException", (e) => {
+  console.error(`error: ${e.message}`);
+  process.exit(2);
 });
+let flags;
+try {
+  flags = parseArgs({ options: { log: { type: "string" }, from: { type: "string" }, rpc: { type: "string" } } }).values;
+} catch (e) {
+  console.error(`${e.message}\n${USAGE}`);
+  process.exit(2);
+}
 const env = process.env;
 const LOG = flags.log ?? env.LOG_ADDRESS ?? env.NEXT_PUBLIC_LOG_ADDRESS;
-const FROM = BigInt(flags.from ?? env.DEPLOY_BLOCK ?? env.NEXT_PUBLIC_DEPLOY_BLOCK ?? "0");
+const FROM_RAW = flags.from ?? env.NEXT_PUBLIC_DEPLOY_BLOCK;
 const RPC = flags.rpc ?? env.HSK_MAINNET_RPC ?? env.HSK_RPC_UPSTREAM ?? "https://mainnet.hsk.xyz";
-const V0 = (env.V0_HASH ?? env.NEXT_PUBLIC_V0_HASH)?.toLowerCase();
-const V1 = (env.V1_HASH ?? env.NEXT_PUBLIC_V1_HASH)?.toLowerCase();
+const V0 = env.NEXT_PUBLIC_V0_HASH?.toLowerCase();
+const V1 = env.NEXT_PUBLIC_V1_HASH?.toLowerCase();
 const EXPLORER = "https://hashkey.blockscout.com";
 const UA = "alphaproof-verify/1.0";
 const CHUNK = 4000n;
@@ -22,15 +31,11 @@ const TOPIC = {
   "0x2338c68428af14ed1bce1190a0e1a4ca025a0658da3ca21dece282b3d02b4908": "void",
 };
 
-if (!LOG || !/^0x[0-9a-fA-F]{40}$/.test(LOG)) {
-  console.error("usage: node scripts/verify.mjs --log <address> --from <block> [--rpc <url>]");
+if (!LOG || !/^0x[0-9a-fA-F]{40}$/.test(LOG) || !FROM_RAW || !/^(\d+|0x[0-9a-fA-F]+)$/.test(FROM_RAW)) {
+  console.error(USAGE);
   process.exit(2);
 }
-
-process.on("uncaughtException", (e) => {
-  console.error(`error: ${e.message}`);
-  process.exit(2);
-});
+const FROM = BigInt(FROM_RAW);
 
 let id = 0;
 async function rpc(method, params = []) {
@@ -160,7 +165,7 @@ if (mine.resolved) {
   const mean = (mine.sumBrier1e8 / 1e8 / mine.resolved).toFixed(4);
   const clim = ((mine.hits * (mine.resolved - mine.hits)) / mine.resolved ** 2).toFixed(4);
   console.log(`\nLIVE hit rate ${rate}%, mean Brier ${mean} over ${mine.resolved} (small sample, not evidence of skill)`);
-  console.log(`in-sample climatology Brier ${clim} (reference only)`);
+  console.log(`LIVE in-sample climatology Brier ${clim} (reference only)`);
 }
 if (orphans.length) console.log(`\nevents for unknown ids: ${orphans.join(", ")}`);
 
@@ -187,5 +192,5 @@ table(
 );
 if (deepNote) console.log(`\n${deepNote}`);
 
-console.log(`\n${match ? "MATCH" : "MISMATCH"}`);
+console.log(`\n${!match ? "MISMATCH" : mine.resolved ? "MATCH" : "NOTHING RESOLVED YET"}`);
 process.exit(match ? 0 : 1);
