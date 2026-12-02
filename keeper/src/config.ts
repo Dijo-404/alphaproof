@@ -48,10 +48,11 @@ export const cfg = {
   dryRun: env.DRY_RUN?.trim() === "1",
 };
 
-if (cfg.model === "v1") {
-  const m = JSON.parse(readFileSync(new URL("../../model/model_v1.json", import.meta.url), "utf8"));
-  if (m.horizon !== cfg.horizon || m.k !== cfg.k) {
-    throw new Error(`model_v1.json horizon ${m.horizon} k ${m.k} differ from HORIZON ${cfg.horizon} K_TICKS ${cfg.k}`);
+export function checkModel(name: "v0" | "v1", horizon: number, k: number, path?: string | URL) {
+  if (name !== "v1") return;
+  const m = JSON.parse(readFileSync(path ?? new URL("../../model/model_v1.json", import.meta.url), "utf8"));
+  if (m.horizon !== horizon || m.k !== k) {
+    throw new Error(`model_v1.json has horizon ${m.horizon} k ${m.k} but env has HORIZON ${horizon} K_TICKS ${k}`);
   }
 }
 

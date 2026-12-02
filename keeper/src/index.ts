@@ -10,7 +10,7 @@ import {
   type Hex,
   type TransactionReceipt,
 } from "viem";
-import { account, cfg, logAbi, pub, vaultAbi, wallet } from "./config.js";
+import { account, cfg, checkModel, logAbi, pub, vaultAbi, wallet } from "./config.js";
 import { cexCandles, poolTwapGrid } from "./data.js";
 import { liveFeatures } from "./features.js";
 import { DIR, featuresHash, predHash } from "./hash.js";
@@ -193,7 +193,14 @@ function every(ms: number, name: string, fn: () => Promise<void>) {
   setInterval(run, ms);
 }
 
-log(`keeper start model ${cfg.model} horizon ${cfg.horizon} k ${cfg.k} log ${cfg.log} vault ${cfg.vault ?? "none"}${cfg.dryRun ? " DRY_RUN" : ""}`);
+try {
+  checkModel(cfg.model, cfg.horizon, cfg.k);
+} catch (e) {
+  console.error(`keeper refused to start: ${errorName(e)}`);
+  process.exit(1);
+}
+
+log(`keeper startmodel ${cfg.model} horizon ${cfg.horizon} k ${cfg.k} log ${cfg.log} vault ${cfg.vault ?? "none"}${cfg.dryRun ? " DRY_RUN" : ""}`);
 
 if (process.argv.includes("--once")) {
   await cycle();
