@@ -54,6 +54,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Landing at 390px: hero pager and caption stay on one line and clear the eyebrow, the pager counts against all entries ("30 of 59"), and the mobile section links fade at the right edge with 44px targets (#35).
 - Testnet: `.env.example` files leave the pool empty so chain 133 cannot reuse the mainnet pool, the keeper refuses the mainnet pool on 133 and tags its startup refusal with `network`, README notes `HSK_RPC_UPSTREAM` (#32).
 - `scripts/verify.mjs` exits 2 with the usage line on bad or missing flags (including a missing deploy block), prints NOTHING RESOLVED YET instead of MATCH when nothing is resolved, and labels the climatology Brier LIVE (#26).
 - Model card results: δ = 1 in 3 of 5 UP folds and 4 of 5 DOWN folds, and all DOWN events and 2 of 24 UP events fall in the first training window, so NO EDGE is not measured (#19).

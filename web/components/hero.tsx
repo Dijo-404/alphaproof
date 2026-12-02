@@ -162,7 +162,7 @@ export function Hero({
             <button type="button" onClick={() => deck.current?.step(1)} disabled={!real}>
               [ Older ]
             </button>
-            <span className="num">{real ? `${two(focus + 1)} / ${two(slabs.length)}` : "-- / --"}</span>
+            <span className="num">{real ? `${two(count - slabs.length + focus + 1)} of ${two(count)}` : "-- of --"}</span>
             <span className="scrub-rule" aria-hidden="true">
               <i style={{ transform: `scaleX(${slabs.length > 1 ? focus / (slabs.length - 1) : 1})` }} />
             </span>

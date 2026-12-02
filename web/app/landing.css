@@ -271,6 +271,7 @@
 .scrub button {
   min-height: 32px;
   padding: 0 4px;
+  white-space: nowrap;
   border: 0;
   background: none;
   color: var(--t2);
@@ -286,6 +287,10 @@
 .scrub button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.scrub .num {
+  white-space: nowrap;
 }
 
 .scrub-rule {
@@ -839,10 +844,17 @@ code.block {
     order: 3;
     width: 100%;
     gap: 20px;
-    padding: 8px 0 10px;
+    padding: 0 32px 2px 0;
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  }
+  .topbar nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
   .topbar[data-float] {
     height: 52px;
@@ -866,7 +878,7 @@ code.block {
   }
   .hero {
     display: block;
-    padding-top: calc(38svh + 72px);
+    padding-top: calc(38svh + 104px);
     padding-bottom: 24px;
   }
   .register {
@@ -899,11 +911,22 @@ code.block {
     top: calc(38svh + 8px);
     left: 50% !important;
     width: calc(100% - 40px);
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     opacity: 1 !important;
   }
   .focus-cap {
+    max-width: 100%;
+    overflow: hidden;
     font-size: 11px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .scrub button {
+    min-height: 44px;
+  }
+  .scrub-rule {
+    width: 48px;
   }
   .loader {
     left: 20px;
