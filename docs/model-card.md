@@ -102,7 +102,9 @@ All numbers here are BACKTEST results from `model/report.json`, written by `pyth
 | `model_v1.json` hash | `0x65a49ea59def677789feb26ff896e5490d2449359db5f45b29b512d2b21e987f` |
 | Switch rule | **NO EDGE shown** for UP and for DOWN. Both directions are exported with δ = 1 (always abstain). The keeper stays on v0 (BASELINE) |
 
-The events are rare: at H 1800 and K 10 only about 3% of windows end UP and 1.5% end DOWN, so climatology is hard to beat and a few confident wrong calls dominate the Brier score. In 3 of 5 folds per direction the inner split found no δ that beat climatology, so δ = 1 there.
+The events are rare: at H 1800 and K 10 only about 3% of windows end UP and 1.5% end DOWN, so climatology is hard to beat and a few confident wrong calls dominate the Brier score. δ = 1 in 3 of 5 folds for UP and 4 of 5 for DOWN: either no δ beat climatology on the inner split, or the inner training rows had only one class.
+
+The events are also bunched in time (BACKTEST). Of the 787 labelled rows, the 24 UP events fall 2 in the first training window and 22 in test fold 1; folds 2 to 5 have none. All 13 DOWN events fall in the first training window, so every DOWN test fold has none. The DOWN BSS is therefore scored only on rows with no event, and the UP BSS mostly on fold 1. This window cannot test for an edge: NO EDGE shown here means not measured, not shown to be absent.
 
 ## Limitations
 
