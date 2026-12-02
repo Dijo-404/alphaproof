@@ -201,7 +201,7 @@ function every(ms: number, name: string, fn: () => Promise<void>) {
 try {
   checkModel(cfg.model, cfg.horizon, cfg.k);
 } catch (e) {
-  console.error(`${new Date().toISOString()} ${cfg.network} keeper refused to start: ${errorName(e)}`);
+  console.error(`${new Date().toISOString()} ${cfg.network}${cfg.minHistoryMin ? " SHORT_HISTORY" : ""} keeper refused to start: ${errorName(e)}`);
   process.exit(1);
 }
 

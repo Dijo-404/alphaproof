@@ -20,7 +20,7 @@ function inputs(points: number, moveAgoMin: number | null) {
 
 async function load(env: Record<string, string>) {
   process.env = { ...base, LOG_ADDRESS: "0x0000000000000000000000000000000000000001", DRY_RUN: "1", ...env };
-  for (const k of ["CHAIN_ID", "POOL_ADDRESS", "MIN_HISTORY_MIN"]) if (!(k in env)) delete process.env[k];
+  for (const k of ["CHAIN_ID", "POOL_ADDRESS", "MIN_HISTORY_MIN", "MODEL"]) if (!(k in env)) delete process.env[k];
   vi.resetModules();
   return import("../src/config.js");
 }
@@ -73,6 +73,10 @@ describe("MIN_HISTORY_MIN config", () => {
   it("refuses the flag on 177", async () => {
     await expect(load({ MIN_HISTORY_MIN: "40" })).rejects.toThrow(/TESTNET only/);
     await expect(load({ CHAIN_ID: "177", MIN_HISTORY_MIN: "60" })).rejects.toThrow(/TESTNET only/);
+  });
+
+  it("refuses the flag with MODEL v1", async () => {
+    await expect(load({ CHAIN_ID: "133", POOL_ADDRESS: POOL, MIN_HISTORY_MIN: "40", MODEL: "v1" })).rejects.toThrow(/v0 only/);
   });
 
   it("refuses values below 40", async () => {

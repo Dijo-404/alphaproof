@@ -45,6 +45,7 @@ const pool = address("POOL_ADDRESS", testnet) ?? MAINNET_POOL;
 if (testnet && pool.toLowerCase() === MAINNET_POOL.toLowerCase()) throw new Error("POOL_ADDRESS is the mainnet pool on chain 133");
 const shortHistory = !!env.MIN_HISTORY_MIN?.trim();
 if (shortHistory && !testnet) throw new Error("MIN_HISTORY_MIN is TESTNET only (CHAIN_ID 133)");
+if (shortHistory && model !== "v0") throw new Error("MIN_HISTORY_MIN is v0 only");
 
 export const cfg = {
   chainId,
