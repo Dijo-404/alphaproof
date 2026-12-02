@@ -1,8 +1,6 @@
-import { check } from "@/lib/proxy";
+import { check, UA, UPSTREAM } from "@/lib/proxy";
 
 export const dynamic = "force-dynamic";
-
-const UPSTREAM = process.env.HSK_RPC_UPSTREAM ?? "https://mainnet.hsk.xyz";
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -16,7 +14,7 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(UPSTREAM, {
       method: "POST",
-      headers: { "content-type": "application/json", "user-agent": "alphaproof-web/1.0" },
+      headers: { "content-type": "application/json", "user-agent": UA },
       body: JSON.stringify(body),
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),

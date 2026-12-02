@@ -1,7 +1,10 @@
-import type { Address } from "viem";
-import { client, EXPLORER, KEEPER, LOG, logAbi, POOL, REPO_URL, V0_HASH, V1_HASH, VAULT } from "@/lib/chain";
+import { createPublicClient, http, type Address } from "viem";
+import { EXPLORER, hsk, KEEPER, LOG, logAbi, POOL, REPO_URL, V0_HASH, V1_HASH, VAULT } from "@/lib/chain";
+import { UA, UPSTREAM } from "@/lib/proxy";
 
 export const revalidate = 30;
+
+const client = createPublicClient({ chain: hsk, transport: http(UPSTREAM, { fetchOptions: { headers: { "user-agent": UA } } }) });
 
 type Board = readonly [bigint, bigint, bigint, bigint, bigint, bigint];
 
@@ -23,9 +26,12 @@ function Link({ name, address }: { name: string; address?: Address }) {
     <li>
       <span>{name}</span>
       {address ? (
-        <a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">
-          <code>{address}</code>
-        </a>
+        <span>
+          <Tag label="LIVE" />{" "}
+          <a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">
+            <code>{address}</code>
+          </a>
+        </span>
       ) : (
         <Tag label="NOT LIVE YET" />
       )}
@@ -81,19 +87,21 @@ export default async function Home() {
       </section>
 
       <section>
-        <h2>How it works</h2>
+        <h2>
+          How it works <Tag label={LOG ? "LIVE" : "NOT LIVE YET"} />
+        </h2>
         <ol className="steps">
           <li>
-            <b>Commit.</b> Every 10 minutes the keeper commits a hash of its call (direction, probability, horizon) or an abstention to PredictionLog, before the outcome is known.
+            <b>Commit.</b> Every 10 minutes the keeper commits its direction and probability in the clear, plus a hash of its model, features and a secret nonce, or an abstention, to PredictionLog before the outcome is known.
           </li>
           <li>
             <b>Resolve.</b> After the horizon anyone can call resolve(). The contract scores the call from the pool&apos;s own 10-minute TWAP, with a strict tick threshold.
           </li>
           <li>
-            <b>Reveal.</b> The keeper reveals the model hash and features behind each commit, so anyone can check which model made it.
+            <b>Reveal.</b> The keeper reveals the model hash, features hash and nonce behind each commit. The contract checks them against the commit, so anyone can see which model made it.
           </li>
           <li>
-            <b>Trade.</b> Trades go only through AgentVault, which checks a fresh UP call and hard limits on chain. The agent cannot withdraw funds.
+            <b>Trade.</b> {!VAULT && <Tag label="NOT LIVE YET" />} Trades go only through AgentVault, which checks a fresh UP call and hard limits on chain. The agent cannot withdraw funds.
           </li>
         </ol>
       </section>

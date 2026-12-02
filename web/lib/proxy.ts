@@ -1,3 +1,6 @@
+export const UPSTREAM = process.env.HSK_RPC_UPSTREAM ?? "https://mainnet.hsk.xyz";
+export const UA = "alphaproof-web/1.0";
+
 export const ALLOWED = new Set([
   "eth_chainId",
   "eth_blockNumber",
