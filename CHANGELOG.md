@@ -6,6 +6,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- Foundry `PredictionLogTest`: TWAP base tick, commit guards, UP/DOWN Brier (p = 7000), strict threshold, resolve errors, scoreboard, VOID, reveal, negative-tick rounding, renounce lock, and a 1,000-run Brier bound fuzz.
+- Mainnet fork tests in `contracts/test/Fork.t.sol` for the WHSK/USDT pool, a 2 USDT buy and close, and a SIMULATED commit/resolve. Skipped unless `FORK=1`.
+- Deploy script (`DEPLOY_VAULT`, `EXISTING_LOG`, chain 177 or 133) and scripts for ABI export, Blockscout verify, and the refusal transaction.
 - Repo layout: `contracts/`, `keeper/`, `model/`, `web/`, `abi/`, `deployments/`, `evidence/`, `scripts/`, `docs/`.
 - `PredictionLog` and `AgentVault` sources from the build doc, with `IPool`, `IRouter` and `Twap`. Compiled with solc 0.8.24 (runtime sizes 6.1 KB and 11.2 KB).
 - Contract ABIs in `abi/`.
@@ -14,6 +17,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Web scaffold (Next.js 14) with `lib/chain.ts`.
 - Web `/verify` page: recomputes outcomes, Brier and the pool TWAP (last 10) from chain events and compares them with `scoreboard()`.
 - Model `common.py` with label and rounding tests.
+- Model `fetch.py` writes HashKey Global 5m candles and the pool TWAP grid (`cex_5m.csv`, `pool_grid.csv`).
 - Model `rates.py`: UP/DOWN base-rate table for K in {5, 10, 20, 30} and H in {1800, 7200}, saved to `data/rates.csv`, with `pick` for K and H.
 - Model `features.py` feature builder with no-lookahead, contract label and since-cap tests. It skips rows whose `mins_since_pool_move` is unknown and rejects off-grid horizons and pool grid gaps (#6).
 - Keeper `liveFeatures`, `meanTick`, v0 BASELINE rule with `V0_HASH`, and v1 logistic loader hashed over raw file bytes, with tests.
@@ -27,6 +31,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Judge docs: `docs/JUDGE.md` 5-minute path, `docs/ARCHITECTURE.md` diagram, event rule, vault gates and trust model; README links, team and credits.
 - Web `/agent` rule-based chat console: reads `scoreboard()`, latest prediction, vault params and position, and simulates buy, withdraw and pause from the keeper with plain-English refusals.
 - Keeper runtime: config, CEX and pool TWAP fetch, `featuresHash` and `predHash`, commit, resolve and `postRef` loops, evidence logs, pm2 config (#10).
+- `AgentVault` Foundry tests for the buy/close round trip, spot price helper, each gate, roles, stop and close (#2).
 - Python/TypeScript parity: `model/parity.py` writes the SYNTHETIC `model/fixtures/features.json` (3 timestamps); `keeper/test/parity.test.ts` checks `liveFeatures` and, when `model_v1.json` and `fixtures/parity.json` exist, the v1 hash and p, all within 1e-9 (#18).
 
 ### Fixed
