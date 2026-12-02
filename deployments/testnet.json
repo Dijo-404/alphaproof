@@ -84,6 +84,35 @@
       "hash": "0x487067f755d8751cbd85068ad17535615e4620daad29c80d58246582ee293d84"
     }
   ],
-  "PredictionLog": null,
-  "AgentVault": null
+  "PredictionLog": {
+    "address": "0x1c9605058078c35515c9CB0627C4Ca985b78c2Db",
+    "tx": "0x9f95012eef2bc75420e49063fc143baf13b57faf5808ec7128f088a338978441",
+    "block": 36522621,
+    "setPredictorTx": "0xf6ad92c40f2587f4c68c6eeb00361710634ee6fc8a69ade4d11555cd288ee498",
+    "verified": true
+  },
+  "AgentVault": {
+    "address": "0x49087E949F67ab608B7D07bA604d2848A9dBc2e2",
+    "tx": "0xe4b7c2db407d3ad33dcd275c1b925d29fb462ea9dcb4dfb2b95a44edf9511449",
+    "block": 36522624,
+    "setParamsTx": "0x68e6375e99d261e365b6906f1e60e332cc12d2c5c7bd3b8c22c4d5f8dd432058",
+    "hardMaxTradeUsdt": 10000000,
+    "hardMaxSlipBps": 100,
+    "hardMaxDevTicks": 50,
+    "params": {
+      "tradeUsdt": 5000000,
+      "cooldown": 1800,
+      "minPBps": 2000,
+      "stopTicks": 100,
+      "maxSlipBps": 100,
+      "maxTwapDevTicks": 30,
+      "maxRefDevBps": 150,
+      "refMaxAge": 600,
+      "dailyLossCapUsdt": 3000000,
+      "maxTradesPerDay": 6
+    },
+    "fundTx": "0xed40254b35009bbca85ff621ffa61a7569d01859a3ae418cc3920318cd85ae9d",
+    "funded": "30 tUSDT (mock)",
+    "verified": "partial (flattened source, comments stripped)"
+  }
 }

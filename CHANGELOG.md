@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - TESTNET pool on chain 133: mock tWHSK/tUSDT tokens, a 0.3% HSKSwap pool at 0.0804 with 240 observations and full-range liquidity (`contracts/script/Pool.s.sol`, `deployments/testnet.json`) (#33).
 - Testnet switch: `Deploy.s.sol` reads pool, router, WHSK and USDT from env (required on chain 133); keeper `CHAIN_ID` tags logs and `commits.jsonl` rows with `network`; web `NEXT_PUBLIC_CHAIN_ID` and `NEXT_PUBLIC_POOL_ADDRESS` with a TESTNET badge and "LIVE (TESTNET)" tags (#32).
+- TESTNET `PredictionLog` and `AgentVault` deployed on chain 133, verified on testnet Blockscout, vault funded with 30 mock tUSDT (#21 rehearsal).
 - Web `/model` page: BACKTEST reliability diagram (all test rows) and pooled Brier skill with its 90% interval per direction, plain SVG from `model/report.json`; window length read from the report (#27).
 - Real-data model run: H 1800 and K 10 frozen at G1 (fallback), BACKTEST shows NO EDGE for UP and DOWN, so v0 (BASELINE) stays live; `model_v1.json`, hash, report and parity fixture committed.
 - Foundry `PredictionLogTest`: TWAP base tick, commit guards, UP/DOWN Brier (p = 7000), strict threshold, resolve errors, scoreboard, VOID, reveal, negative-tick rounding, renounce lock, and a 1,000-run Brier bound fuzz.
