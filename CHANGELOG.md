@@ -14,6 +14,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Web scaffold (Next.js 14) with `lib/chain.ts`.
 - Model `common.py` with label and rounding tests.
 - Model `rates.py`: UP/DOWN base-rate table for K in {5, 10, 20, 30} and H in {1800, 7200}, saved to `data/rates.csv`, with `pick` for K and H.
+- Model `features.py` feature builder with no-lookahead, contract label and since-cap tests.
 - CI for contracts, keeper, web, model and a secret scan.
 - `scripts/facts.mjs`: re-checks hard-coded chain facts and the open RPC, klines and block time items; exits 1 on a mismatch.
 - README, AGENTS.md task protocol, MIT license, `.gitignore`, `.editorconfig`, `.env.example` files.
