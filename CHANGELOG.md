@@ -44,6 +44,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Python/TypeScript parity: `model/parity.py` writes the SYNTHETIC `model/fixtures/features.json` (3 timestamps); `keeper/test/parity.test.ts` checks `liveFeatures` and, when `model_v1.json` and `fixtures/parity.json` exist, the v1 hash and p, all within 1e-9 (#18).
 - CI model job runs `python parity.py --check` so a stale `model/fixtures/features.json` fails; `.gitignore` ignores `.claude/` agent worktrees (#30).
 
+### Changed
+
+- Web `/login`: split layout with a 3D access-record card that previews the chosen mode, brass primary option, guest first with a "Get a wallet" link when no browser wallet is found, reserved wallet status line, pending state on both options, back link, block/UTC HUD and trust list (#35).
+
 ### Fixed
 
 - Testnet: `.env.example` files leave the pool empty so chain 133 cannot reuse the mainnet pool, the keeper refuses the mainnet pool on 133 and tags its startup refusal with `network`, README notes `HSK_RPC_UPSTREAM` (#32).
