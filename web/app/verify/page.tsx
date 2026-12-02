@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EXPLORER, LOG } from "../../lib/chain";
+import { EXPLORER, LIVE, LOG } from "../../lib/chain";
 import { run, type Deep, type Report, type Totals } from "../../lib/verify";
 
 const mark = (ok?: boolean) => (ok === undefined ? "-" : ok ? "✓" : "✗");
@@ -57,14 +57,14 @@ export default function Verify() {
         <>
           <h2 style={{ padding: 8, color: "#fff", background: !report.match ? "#b00" : report.mine.resolved ? "#070" : "#555" }}>
             {!report.match ? "MISMATCH" : report.mine.resolved ? "MATCH" : "NOTHING RESOLVED YET"} at block{" "}
-            {report.block.toString()} {tag("LIVE")}
+            {report.block.toString()} {tag(LIVE)}
           </h2>
           <table style={{ borderCollapse: "collapse" }}>
             <thead>
               <tr>
                 <th style={cell}></th>
-                <th style={cell}>Recomputed {tag("LIVE")}</th>
-                <th style={cell}>scoreboard() {tag("LIVE")}</th>
+                <th style={cell}>Recomputed {tag(LIVE)}</th>
+                <th style={cell}>scoreboard() {tag(LIVE)}</th>
                 <th style={cell}>Check</th>
               </tr>
             </thead>
@@ -87,10 +87,10 @@ export default function Verify() {
           </table>
           <p>
             Climatology Brier (in-sample base rate): {report.climatology === null ? "-" : report.climatology.toFixed(4)}{" "}
-            {tag("LIVE")} {tag("reference only")}
+            {tag(LIVE)} {tag("reference only")}
           </p>
           {report.deepNote && <p>Deep check skipped for some rows. {report.deepNote}</p>}
-          <h2>Predictions {tag("LIVE")}</h2>
+          <h2>Predictions {tag(LIVE)}</h2>
           <p>
             Outcome: UP hits iff endTick − baseTick &gt; K, DOWN iff baseTick − endTick &gt; K. Brier = (pBps − 10000·o)².
             Deep check (last 10 resolutions): pool TWAP at the resolve block, floor-divided by 600, equals endTick.

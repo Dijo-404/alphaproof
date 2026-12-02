@@ -1,6 +1,6 @@
 import { createPublicClient, http, type Address } from "viem";
-import { EXPLORER, hsk, KEEPER, LOG, logAbi, POOL, REPO_URL, V0_HASH, V1_HASH, VAULT } from "@/lib/chain";
-import { UA, UPSTREAM } from "@/lib/proxy";
+import { EXPLORER, hsk, KEEPER, LIVE, LOG, logAbi, POOL, REPO_URL, UPSTREAM, V0_HASH, V1_HASH, VAULT } from "@/lib/chain";
+import { UA } from "@/lib/proxy";
 
 export const revalidate = 30;
 
@@ -18,7 +18,7 @@ async function scoreboard(): Promise<Board | null> {
 }
 
 function Tag({ label }: { label: "LIVE" | "BASELINE" | "BACKTEST" | "NOT LIVE YET" }) {
-  return <span className={`tag ${label.replace(/ /g, "-").toLowerCase()}`}>{label}</span>;
+  return <span className={`tag ${label.replace(/ /g, "-").toLowerCase()}`}>{label === "LIVE" ? LIVE : label}</span>;
 }
 
 function Link({ name, address }: { name: string; address?: Address }) {
@@ -61,7 +61,7 @@ function Score({ board }: { board: Board }) {
           </div>
         ))}
       </dl>
-      <p className="note">Read from scoreboard() on chain 177. Small sample, not evidence of skill.</p>
+      <p className="note">Read from scoreboard() on chain {hsk.id}. Small sample, not evidence of skill.</p>
     </>
   );
 }

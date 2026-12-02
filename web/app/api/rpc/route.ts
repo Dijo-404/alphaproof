@@ -1,4 +1,5 @@
-import { check, UA, UPSTREAM } from "@/lib/proxy";
+import { UPSTREAM } from "@/lib/chain";
+import { check, UA } from "@/lib/proxy";
 
 export const dynamic = "force-dynamic";
 

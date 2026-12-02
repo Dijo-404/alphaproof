@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { QUICK, answer, type Answer } from "@/lib/chat";
-import { VAULT } from "@/lib/chain";
+import { LIVE, VAULT } from "@/lib/chain";
 
 type Line = { q: string; a?: Answer };
 
@@ -61,7 +61,7 @@ export default function Agent() {
             </div>
             {l.a ? (
               <div>
-                <span style={{ color: tagColor[l.a.tag], fontWeight: 700, marginRight: 8 }}>[{l.a.tag}]</span>
+                <span style={{ color: tagColor[l.a.tag], fontWeight: 700, marginRight: 8 }}>[{l.a.tag === "LIVE" ? LIVE : l.a.tag}]</span>
                 <span style={{ overflowWrap: "anywhere" }}>{l.a.text}</span>
               </div>
             ) : (

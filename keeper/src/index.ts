@@ -23,13 +23,13 @@ let cursor = 0n;
 let queue: Promise<unknown> = Promise.resolve();
 
 function log(msg: string) {
-  const line = `${new Date().toISOString()} ${msg}`;
+  const line = `${new Date().toISOString()} ${cfg.network} ${msg}`;
   console.log(line);
   if (!cfg.dryRun) appendFileSync(new URL("keeper.log", evidence), line + "\n");
 }
 
 function record(row: object) {
-  appendFileSync(new URL("commits.jsonl", evidence), JSON.stringify(row) + "\n");
+  appendFileSync(new URL("commits.jsonl", evidence), JSON.stringify({ network: cfg.network, ...row }) + "\n");
 }
 
 function errorName(e: unknown): string {

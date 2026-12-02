@@ -37,11 +37,20 @@ function abi(name: string): Abi {
 const model = env.MODEL?.trim() || "v0";
 if (model !== "v0" && model !== "v1") throw new Error("MODEL must be v0 or v1");
 
+const chainId = int("CHAIN_ID", 177, 133, 177);
+if (chainId !== 177 && chainId !== 133) throw new Error("CHAIN_ID must be 177 or 133");
+const testnet = chainId === 133;
+
 export const cfg = {
-  rpc: env.HSK_MAINNET_RPC?.trim() || "https://mainnet.hsk.xyz",
+  chainId,
+  network: testnet ? ("TESTNET" as const) : ("MAINNET" as const),
+  rpc: testnet
+    ? env.HSK_TESTNET_RPC?.trim() || "https://testnet.hsk.xyz"
+    : env.HSK_MAINNET_RPC?.trim() || "https://mainnet.hsk.xyz",
+  explorer: testnet ? "https://testnet-explorer.hskchain.net" : "https://hashkey.blockscout.com",
   log: address("LOG_ADDRESS", true)!,
   vault: address("VAULT_ADDRESS", false),
-  pool: address("POOL_ADDRESS", false) ?? ("0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC" as Address),
+  pool: address("POOL_ADDRESS", testnet) ?? ("0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC" as Address),
   model: model as "v0" | "v1",
   horizon: int("HORIZON", 1800, 900, 86_400),
   k: int("K_TICKS", 10, 1, 65_535),
@@ -60,11 +69,11 @@ const key = env.KEEPER_PRIVATE_KEY?.trim();
 if (!key && !cfg.dryRun) throw new Error("missing KEEPER_PRIVATE_KEY");
 
 export const hsk = defineChain({
-  id: 177,
-  name: "HashKey Chain",
+  id: cfg.chainId,
+  name: testnet ? "HashKey Chain Testnet" : "HashKey Chain",
   nativeCurrency: { name: "HashKey", symbol: "HSK", decimals: 18 },
   rpcUrls: { default: { http: [cfg.rpc] } },
-  blockExplorers: { default: { name: "Blockscout", url: "https://hashkey.blockscout.com" } },
+  blockExplorers: { default: { name: "Explorer", url: cfg.explorer } },
 });
 
 export const logAbi = abi("PredictionLog");
