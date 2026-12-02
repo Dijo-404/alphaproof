@@ -11,24 +11,32 @@ Labels:
 | BASELINE | Output of the v0 rule, not the ML model |
 | SIMULATED | Dry run, simulation or synthetic data; nothing sent on chain |
 | NOT LIVE YET | Built or planned, not running on mainnet |
-| TESTNET | On HSK testnet (chain 133); used only if gate G2 falls back to testnet |
+| TESTNET | On HSK testnet (chain 133); used because gate G2 fell back to testnet |
 
 ## Evidence
 
+All rows below run on HSK testnet, chain 133, explorer `testnet-explorer.hskchain.net`. Gate G2 fell back to testnet, so nothing here is on mainnet.
+
 | Time (IST) | What | Link | Label |
 | --- | --- | --- | --- |
-| `<HH:MM Dec D>` | `PredictionLog` deployed at `<address>` | `<blockscout address link>` | `<LIVE>` |
-| `<HH:MM Dec D>` | `PredictionLog` source verified | `<blockscout code tab link>` | `<LIVE>` |
-| `<HH:MM Dec D>` | H and K frozen (see `docs/decisions.md`) | `<commit link>` | `<BACKTEST>` |
-| `<HH:MM Dec D>` | Keeper dry run, `DRY_RUN=1` | `<log or commit link>` | `<SIMULATED>` |
-| `<HH:MM Dec D>` | First commit, prediction id `<id>`, model v0 | `<tx link>` | `<LIVE>` |
-| `<HH:MM Dec D>` | First abstention, reason `<1 / 2 / 3>` | `<tx link>` | `<LIVE>` |
-| `<HH:MM Dec D>` | First `resolve`, prediction id `<id>`, `<HIT / MISS / VOID>` | `<tx link>` | `<LIVE>` |
-| `<HH:MM Dec D>` | Walk-forward backtest: `<EDGE / NO EDGE shown>`, model hash `<hash>` | `<BACKTEST.md commit link>` | `<BACKTEST>` |
-| `<HH:MM Dec D>` | `AgentVault` deployed at `<address>`, funded with `<n>` USDT | `<blockscout address link>` | `<LIVE / NOT LIVE YET>` |
-| `<HH:MM Dec D>` | `AgentVault` source verified | `<blockscout code tab link>` | `<LIVE / NOT LIVE YET>` |
-| `<HH:MM Dec D>` | Buy refused by the vault, error `<custom error>` | `<reverted tx link>` | `<LIVE>` |
-| `<HH:MM Dec D>` | Real swap through the vault, `<n>` USDT in | `<tx link>` | `<LIVE / NOT LIVE YET>` |
-| `<HH:MM Dec D>` | Keeper switched to `MODEL=<v0 / v1>` | `<commit or log link>` | `<LIVE>` |
-| `<HH:MM Dec D>` | `/verify` shows MATCH with `scoreboard()` | `<page link or screenshot>` | `<LIVE>` |
-| `<HH:MM Dec D>` | Count update: `<n>` commits, `<n>` abstentions, `<n>` resolved | `<page link>` | `<LIVE>` |
+| 22:48 Dec 2 | `PredictionLog` deployed at `0x1c9605058078c35515c9CB0627C4Ca985b78c2Db`, block 36522621 | [tx](https://testnet-explorer.hskchain.net/tx/0x9f95012eef2bc75420e49063fc143baf13b57faf5808ec7128f088a338978441) · [address](https://testnet-explorer.hskchain.net/address/0x1c9605058078c35515c9CB0627C4Ca985b78c2Db) | TESTNET |
+| 22:48 Dec 2 | `PredictionLog` source verified (full match) | [code](https://testnet-explorer.hskchain.net/address/0x1c9605058078c35515c9CB0627C4Ca985b78c2Db?tab=contract) | TESTNET |
+| 22:30 Dec 2 | H 1800 and K 10 frozen at G1, fallback (see `docs/decisions.md`) | [67f134f](https://github.com/Dijo-404/alphaproof/commit/67f134f6ff779a5b99284856d44e1066da9591de) | BACKTEST |
+| — | Keeper dry run, `DRY_RUN=1` | none: the dry-run output was not saved to a public log | NOT LIVE YET |
+| 22:52 Dec 2 | First abstention, reason 3 (features unavailable) | [tx](https://testnet-explorer.hskchain.net/tx/0x76eb1d80538e62aa3b24cbaf4d7927ec50b18f594e9de4b69e05d0fa97609025) | TESTNET |
+| 23:53 Dec 2 | First commit, prediction id 0, model v0 (BASELINE), UP, pBps 1010, H 1800, K 10 | [tx](https://testnet-explorer.hskchain.net/tx/0x3c508074548bbc9ae19ceabb48300a70f3db97276336082c531ab8ea133458ef) | TESTNET |
+| 00:24 Dec 3 | First `resolve`, prediction id 0, MISS, brier1e8 1020100 | [tx](https://testnet-explorer.hskchain.net/tx/0x5bd20d2c92597f9b94c48a2662fdf0a8ae284e77a8b6933d9af770c04f6cf1b7) | TESTNET |
+| 22:30 Dec 2 | Walk-forward backtest: NO EDGE shown for UP and DOWN, model hash `0x65a49ea59def677789feb26ff896e5490d2449359db5f45b29b512d2b21e987f` | [de46d6e](https://github.com/Dijo-404/alphaproof/commit/de46d6e819f90642460d7bc6b9d52e4826aea1a3) | BACKTEST |
+| 22:48 Dec 2 | `AgentVault` deployed at `0x49087E949F67ab608B7D07bA604d2848A9dBc2e2`, block 36522624, funded with 30 mock tUSDT | [tx](https://testnet-explorer.hskchain.net/tx/0xe4b7c2db407d3ad33dcd275c1b925d29fb462ea9dcb4dfb2b95a44edf9511449) · [fund tx](https://testnet-explorer.hskchain.net/tx/0xed40254b35009bbca85ff621ffa61a7569d01859a3ae418cc3920318cd85ae9d) | TESTNET |
+| 22:48 Dec 2 | `AgentVault` source verified (partial match: flattened source, comments stripped) | [code](https://testnet-explorer.hskchain.net/address/0x49087E949F67ab608B7D07bA604d2848A9dBc2e2?tab=contract) | TESTNET |
+| — | Buy refused by the vault, reverted tx | none yet: `scripts/refuse.sh` has not been run; the hash goes to `evidence/refusal.txt` | NOT LIVE YET |
+| — | Real swap through the vault | none: no `TradeExecuted` event on the TESTNET vault, and the mainnet vault is not deployed | NOT LIVE YET |
+| 22:31 Dec 2 | Keeper runs `MODEL=v0` (BASELINE); v1 stays off after NO EDGE | [45a17cb](https://github.com/Dijo-404/alphaproof/commit/45a17cbce8ebdfb77cadc6ed764ba1fac5809a64) | TESTNET |
+| 00:13 Dec 3 | Web app deployed on Vercel, reading chain 133 | [alphaproof.vercel.app](https://alphaproof.vercel.app) | TESTNET |
+| — | `/verify` shows MATCH with `scoreboard()` | none yet: screenshot not taken | NOT LIVE YET |
+| 01:07 Dec 3 | Count update from `scoreboard()`: 12 commits, 11 abstentions, 8 resolved, 0 void, 0 hits, sumBrier1e8 6231599 | [read contract](https://testnet-explorer.hskchain.net/address/0x1c9605058078c35515c9CB0627C4Ca985b78c2Db?tab=read_contract) | TESTNET |
+| — | `PredictionLog` and `AgentVault` deployed on mainnet (chain 177) | none: burner addresses hold 0 HSK on chain 177 | NOT LIVE YET |
+
+## Mainnet status
+
+NOT LIVE YET. The burner deployer and keeper addresses on HSK mainnet (chain 177) hold 0 HSK, so mainnet gates G2 (`PredictionLog`) and G4 (`AgentVault`, refusal tx, real swap) wait on funding. Funding is issue #20, a human task.
