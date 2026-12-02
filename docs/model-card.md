@@ -1,0 +1,96 @@
+# Model card
+
+## Task
+
+Every 10 minutes, predict for each direction whether the pool's 10-minute TWAP tick moves more than K ticks within H seconds, or abstain. The keeper commits the probability on chain before the outcome, and `PredictionLog` scores it from the pool's own TWAP.
+
+| Item | Value |
+| --- | --- |
+| Pool | HSKSwap WHSK/USDT 0.3%, `0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC`, chain 177 |
+| Horizon H | `<seconds>` (from `docs/decisions.md`) |
+| K | `<ticks>` (from `docs/decisions.md`) |
+| Directions | UP and DOWN, one model each |
+
+## v0 (BASELINE)
+
+The default live model. A fixed rule with no training.
+
+- If |`gap_bps`| < 10: abstain both directions with reason 1.
+- Else commit UP with `p = clamp(0.05 + 0.4 * max(gap_bps, 0) / 100, 0.02, 0.6)` and DOWN with `p = clamp(0.05 + 0.4 * max(-gap_bps, 0) / 100, 0.02, 0.6)`.
+
+| Item | Value |
+| --- | --- |
+| Spec string (exact, from `keeper/src/model.ts`) | `<v0 spec string>` |
+| `V0_HASH` (keccak256 of the spec string) | `<0x...>` |
+
+## v1 (BACKTEST until the switch rule passes)
+
+One L2 logistic regression per direction, trained by `model/train.py`.
+
+| Item | Value |
+| --- | --- |
+| File | `model/model_v1.json` (canonical JSON: sorted keys, no spaces) |
+| Hash (keccak256 of the exact file bytes) | `<model_hash.txt>` |
+| Stored per direction | `mean`, `scale`, `coef`, `intercept`, `base_rate`, `delta` |
+| Probability | `p = 1 / (1 + exp(-(intercept + sum(coef * (x - mean) / scale))))` |
+| Abstain | reason 2 when `abs(p - base_rate) < delta` |
+| Keeper parity | `model/fixtures/parity.json`, within 1e-9 |
+
+## Features
+
+All features at time t use only data available at t.
+
+| Feature | Definition at time t (past data only) |
+| --- | --- |
+| `gap_bps` | (CEX close of the last closed 5 m candle - pool 10-min TWAP price) / pool price * 10^4 |
+| `ret_5m`, `ret_30m` | log(CEX close now / CEX close 5 or 30 min earlier) |
+| `vol_30m` | sample std of the last six 5 m CEX log returns |
+| `pool_chg_30m` | TWAP tick now - TWAP tick 30 min earlier |
+| `mins_since_pool_move` | minutes since the 10-min TWAP tick last changed on the 5-min grid, capped at 360 |
+| `hour_sin`, `hour_cos` | hour of day (UTC) on the unit circle |
+
+## Data
+
+| Item | Value |
+| --- | --- |
+| CEX | HashKey Global HSKUSDT 5 m klines |
+| Pool | `observe()` cumulative ticks on a 5-min grid, 10-min TWAP per point |
+| Window (UTC) | `<YYYY-MM-DD HH:MM>` to `<YYYY-MM-DD HH:MM>` |
+| CEX candles | `<n>` |
+| Pool grid points | `<n>` (`<n>` distinct TWAP ticks) |
+| Labelled rows | `<n>` |
+
+## Label
+
+Identical to the contract. base = TWAP tick at t, end = TWAP tick at t + H.
+
+- UP hit: end - base > K
+- DOWN hit: base - end > K
+
+Both are strict. The TWAP tick rounds toward negative infinity, as in `Twap.meanTick`.
+
+## Model
+
+- L2 logistic regression, C = 0.5, on standardized features (mean and scale from the training rows).
+- One model for UP, one for DOWN.
+
+## Evaluation
+
+- Walk-forward: the first 40% of samples is the first training window, then 5 expanding folds.
+- Purging: a training row is kept only if its label window ends before the test fold starts.
+- Abstain band δ: chosen on an inner 70/30 split of the training rows only, from {0, 0.02, 0.05, 0.08, 0.12, 0.2}, with the best Brier skill on covered rows and at least 15% coverage. If none beats climatology, δ = 1 (always abstain).
+- Reported: per-fold Brier for the model, climatology and p = 0.5; pooled Brier skill score (BSS = 1 - Brier_model / Brier_climatology) with a 90% block-bootstrap interval (1-hour blocks); coverage; a reliability table.
+
+## Switch rule
+
+The keeper uses v1 for a direction only if pooled BSS > 0 and the lower end of the 90% interval is above 0. Otherwise it stays on v0 (BASELINE) and `docs/BACKTEST.md` says "NO EDGE shown". No result is called significant.
+
+## Results
+
+`<filled by #19>`
+
+## Limitations
+
+- About 3 days of data: the pool's `observe` history reverts `OLD` past that.
+- A thin pool (about 2 swaps per 3 hours) where one trader can move the outcome.
+- Hour-of-day features fitted on only 3 days are likely overfit. Drop them if fold results swing.

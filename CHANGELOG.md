@@ -16,3 +16,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Model `rates.py`: UP/DOWN base-rate table for K in {5, 10, 20, 30} and H in {1800, 7200}, saved to `data/rates.csv`, with `pick` for K and H.
 - CI for contracts, keeper, web, model and a secret scan.
 - README, AGENTS.md task protocol, MIT license, `.gitignore`, `.editorconfig`, `.env.example` files.
+- `docs/PROOF.md`, `docs/decisions.md` and `docs/model-card.md` templates with `<placeholders>` and suggested vault params.
