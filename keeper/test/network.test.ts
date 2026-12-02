@@ -42,6 +42,10 @@ describe("chain switch", () => {
     await expect(load({ CHAIN_ID: "133" })).rejects.toThrow(/missing POOL_ADDRESS/);
   });
 
+  it("refuses the mainnet pool on 133", async () => {
+    await expect(load({ CHAIN_ID: "133", POOL_ADDRESS: "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc" })).rejects.toThrow(/mainnet pool/);
+  });
+
   it("refuses other chain ids", async () => {
     await expect(load({ CHAIN_ID: "1" })).rejects.toThrow(/CHAIN_ID/);
     await expect(load({ CHAIN_ID: "150" })).rejects.toThrow(/CHAIN_ID must be 177 or 133/);

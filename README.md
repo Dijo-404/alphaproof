@@ -88,11 +88,11 @@ cd web && npm ci && npm run build && npm test
 
 ## Testnet
 
-We rehearse on HSK testnet (chain 133, `https://testnet.hsk.xyz`, explorer [testnet-explorer.hskchain.net](https://testnet-explorer.hskchain.net)) with our own pool. Nothing changes on mainnet while these are unset.
+We rehearse on HSK testnet (chain 133, `https://testnet.hsk.xyz`, explorer [testnet-explorer.hskchain.net](https://testnet-explorer.hskchain.net)) with our own pool. Testnet addresses are in `deployments/testnet.json`. Nothing changes on mainnet while these are unset.
 
 - Deploy: `forge script ... --rpc-url hsk_testnet` needs `POOL_ADDRESS`, `ROUTER_ADDRESS`, `WHSK_ADDRESS` and `USDT_ADDRESS`, or it reverts.
-- Keeper: `CHAIN_ID=133` and `POOL_ADDRESS` (`HSK_TESTNET_RPC` is optional). Log lines and `evidence/commits.jsonl` rows carry `TESTNET`.
-- Web: `NEXT_PUBLIC_CHAIN_ID=133` and `NEXT_PUBLIC_POOL_ADDRESS`. Every page shows a TESTNET badge and LIVE tags read "LIVE (TESTNET)".
+- Keeper: `CHAIN_ID=133` and `POOL_ADDRESS` (`HSK_TESTNET_RPC` is optional). It refuses the mainnet pool on 133. Log lines and `evidence/commits.jsonl` rows carry `TESTNET`.
+- Web: `NEXT_PUBLIC_CHAIN_ID=133` and `NEXT_PUBLIC_POOL_ADDRESS`. Leave `HSK_RPC_UPSTREAM` empty or point it at a testnet RPC. Every page shows a TESTNET badge and LIVE tags read "LIVE (TESTNET)".
 
 ## Team
 

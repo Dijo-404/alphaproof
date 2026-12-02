@@ -40,6 +40,9 @@ if (model !== "v0" && model !== "v1") throw new Error("MODEL must be v0 or v1");
 const chainId = int("CHAIN_ID", 177, 133, 177);
 if (chainId !== 177 && chainId !== 133) throw new Error("CHAIN_ID must be 177 or 133");
 const testnet = chainId === 133;
+const MAINNET_POOL = "0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC" as Address;
+const pool = address("POOL_ADDRESS", testnet) ?? MAINNET_POOL;
+if (testnet && pool.toLowerCase() === MAINNET_POOL.toLowerCase()) throw new Error("POOL_ADDRESS is the mainnet pool on chain 133");
 
 export const cfg = {
   chainId,
@@ -50,7 +53,7 @@ export const cfg = {
   explorer: testnet ? "https://testnet-explorer.hskchain.net" : "https://hashkey.blockscout.com",
   log: address("LOG_ADDRESS", true)!,
   vault: address("VAULT_ADDRESS", false),
-  pool: address("POOL_ADDRESS", testnet) ?? ("0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC" as Address),
+  pool,
   model: model as "v0" | "v1",
   horizon: int("HORIZON", 1800, 900, 86_400),
   k: int("K_TICKS", 10, 1, 65_535),
