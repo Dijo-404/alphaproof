@@ -2,7 +2,7 @@
 
 ## Task
 
-Every 10 minutes, predict for each direction whether the pool's 10-minute TWAP tick moves more than K ticks within H seconds, or abstain. The keeper commits the probability on chain before the outcome, and `PredictionLog` scores it from the pool's own TWAP.
+Every 10 minutes, predict for each direction whether the pool's 10-minute TWAP tick at t + H is more than K ticks above (UP) or below (DOWN) the 10-minute TWAP tick at t, or abstain. Only the end point counts: a move past K that comes back before t + H is a MISS. The keeper commits the probability on chain before the outcome, and `PredictionLog` scores it from the pool's own TWAP.
 
 | Item | Value |
 | --- | --- |
@@ -29,7 +29,7 @@ One L2 logistic regression per direction, trained by `model/train.py`.
 
 | Item | Value |
 | --- | --- |
-| File | `model/model_v1.json` (canonical JSON: sorted keys, no spaces) |
+| File | `model/model_v1.json` (canonical JSON: `json.dumps(sort_keys=True, separators=(",", ":"))`, no trailing newline; top-level keys `down`, `features`, `horizon`, `k`, `up`) |
 | Hash (keccak256 of the exact file bytes) | `<model_hash.txt>` |
 | Stored per direction | `mean`, `scale`, `coef`, `intercept`, `base_rate`, `delta` |
 | Probability | `p = 1 / (1 + exp(-(intercept + sum(coef * (x - mean) / scale))))` |
@@ -83,7 +83,7 @@ Both are strict. The TWAP tick rounds toward negative infinity, as in `Twap.mean
 
 ## Switch rule
 
-The keeper uses v1 for a direction only if pooled BSS > 0 and the lower end of the 90% interval is above 0. Otherwise it stays on v0 (BASELINE) and `docs/BACKTEST.md` says "NO EDGE shown". No result is called significant.
+The keeper runs one model for both directions. It uses v1 only if both UP and DOWN pass: pooled BSS > 0 and the lower end of the 90% interval above 0. Otherwise it stays on v0 (BASELINE) and `docs/BACKTEST.md` says "NO EDGE shown". No result is called significant.
 
 ## Results
 

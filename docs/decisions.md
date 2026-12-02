@@ -13,7 +13,7 @@ Values frozen at the gates. Once a row has a value, a who and a when, it changes
 
 ## Vault
 
-Suggested values from the build doc. Change them only before deploy, and note the change here.
+Suggested values from the build doc. Hard limits are fixed at deploy. `Params` can change later through `setParams`, within the hard limits; log each change as a new row with the reason.
 
 ### Hard limits (immutable, set in the constructor)
 

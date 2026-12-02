@@ -7,10 +7,11 @@ Labels:
 | Label | Meaning |
 | --- | --- |
 | LIVE | On HSK mainnet (chain 177) now; the link opens the transaction, contract or page |
-| BACKTEST | Walk-forward result on past data, from `docs/BACKTEST.md` |
+| BACKTEST | Result on past data: base rates from `model/rates.py`, walk-forward from `docs/BACKTEST.md` |
 | BASELINE | Output of the v0 rule, not the ML model |
 | SIMULATED | Dry run, simulation or synthetic data; nothing sent on chain |
 | NOT LIVE YET | Built or planned, not running on mainnet |
+| TESTNET | On HSK testnet (chain 133); used only if gate G2 falls back to testnet |
 
 ## Evidence
 
@@ -18,7 +19,7 @@ Labels:
 | --- | --- | --- | --- |
 | `<HH:MM Dec D>` | `PredictionLog` deployed at `<address>` | `<blockscout address link>` | `<LIVE>` |
 | `<HH:MM Dec D>` | `PredictionLog` source verified | `<blockscout code tab link>` | `<LIVE>` |
-| `<HH:MM Dec D>` | H and K frozen (see `docs/decisions.md`) | `<commit link>` | `<BASELINE>` |
+| `<HH:MM Dec D>` | H and K frozen (see `docs/decisions.md`) | `<commit link>` | `<BACKTEST>` |
 | `<HH:MM Dec D>` | Keeper dry run, `DRY_RUN=1` | `<log or commit link>` | `<SIMULATED>` |
 | `<HH:MM Dec D>` | First commit, prediction id `<id>`, model v0 | `<tx link>` | `<LIVE>` |
 | `<HH:MM Dec D>` | First abstention, reason `<1 / 2 / 3>` | `<tx link>` | `<LIVE>` |

@@ -27,3 +27,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Judge docs: `docs/JUDGE.md` 5-minute path, `docs/ARCHITECTURE.md` diagram, event rule, vault gates and trust model; README links, team and credits.
 - Web `/agent` rule-based chat console: reads `scoreboard()`, latest prediction, vault params and position, and simulates buy, withdraw and pause from the keeper with plain-English refusals.
 - Keeper runtime: config, CEX and pool TWAP fetch, `featuresHash` and `predHash`, commit, resolve and `postRef` loops, evidence logs, pm2 config (#10).
+
+### Fixed
+
+- Model card task and switch rule match the contract and keeper, `model_v1.json` format spelled out; H and K freeze labelled BACKTEST, TESTNET label added, `setParams` changes allowed after deploy (#16).
