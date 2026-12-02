@@ -1,0 +1,97 @@
+.login {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 100svh;
+  padding: 32px 16px;
+}
+
+.login-brand {
+  position: absolute;
+  top: 20px;
+  left: 32px;
+}
+
+.login-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  padding: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--s1);
+}
+
+.login-card .lede {
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+.login-current {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--t2);
+}
+
+.choices {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.choice {
+  display: grid;
+  gap: 4px;
+  padding: 16px 20px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-card);
+  background: var(--s2);
+  color: var(--t1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+}
+
+.choice:hover {
+  background: var(--s3);
+  border-color: rgba(201, 164, 92, 0.5);
+}
+
+.choice:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.choice-title {
+  font-weight: 500;
+}
+
+.choice-note {
+  font-size: 14px;
+  color: var(--t2);
+}
+
+.login-card > .caption {
+  margin-top: 16px;
+}
+
+.login-card h1 {
+  font-stretch: 125%;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 860px) {
+  .login-card {
+    padding: 24px;
+  }
+  .login-brand {
+    left: 20px;
+  }
+}
