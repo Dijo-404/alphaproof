@@ -24,6 +24,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Keeper `liveFeatures`, `meanTick`, v0 BASELINE rule with `V0_HASH`, and v1 logistic loader hashed over raw file bytes, with tests.
 - Model `train.py`: purged walk-forward backtest, switch rule, `docs/BACKTEST.md`, `report.json` and hashed `model_v1.json` export with parity fixture (#8).
 - CI for contracts, keeper, web, model and a secret scan.
+- `scripts/verify.mjs`: command-line twin of `/verify` (Node 20, no dependencies); pulls events in 4,000-block chunks, recomputes outcome, Brier and the last 10 pool TWAPs, compares with `scoreboard()` and prints MATCH or MISMATCH with a per-prediction table (#26).
 - `scripts/facts.mjs`: re-checks hard-coded chain facts and the open RPC, klines and block time items and token decimals; exits 1 on a mismatch (#17).
 - README, AGENTS.md task protocol, MIT license, `.gitignore`, `.editorconfig`, `.env.example` files.
 - `docs/PROOF.md`, `docs/decisions.md` and `docs/model-card.md` templates with `<placeholders>` and suggested vault params.
