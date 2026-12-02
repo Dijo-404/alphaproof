@@ -267,7 +267,7 @@ export default function Verify() {
               </dl>
               <p className="caption">
                 Left: recomputed in this browser. Right: <code>scoreboard()</code> at the stamped block. Climatology Brier, the in-sample base rate for reference only:{" "}
-                <span className="num">{report.climatology === null ? "n/a" : report.climatology.toFixed(4)}</span> <Tag label="LIVE" />
+                <span className="num">{report.climatology === null ? "n/a" : report.climatology.toFixed(4)}</span> <Tag label="BASELINE" />
               </p>
             </section>
 

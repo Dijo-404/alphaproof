@@ -763,6 +763,12 @@ figure svg {
     height: auto;
     padding-top: 10px;
     padding-bottom: 10px;
+    white-space: normal;
+  }
+  .split .table th,
+  .split .table td {
+    padding-left: 8px;
+    padding-right: 8px;
   }
   .btn-brass {
     margin-left: 0;

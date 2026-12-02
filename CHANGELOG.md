@@ -54,6 +54,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Dashboard calls table fits 390px, verify climatology tagged BASELINE, landing caption wraps to two lines, verify and agent page titles (#35)
 - Landing at 390px: hero pager and caption stay on one line and clear the eyebrow, the pager counts against all entries ("30 of 59"), and the mobile section links fade at the right edge with 44px targets (#35).
 - web: /verify runs once on ?auto=1, labels unrevealed models and checks Mean Brier; dashboard shows the base rate beside climatology and stacks stat badges at 390px; /login has a server title (#35).
 - TESTNET evidence and judge docs: refusal tx (`OverTradeCap`) and `/verify` MATCH rows with links in `docs/PROOF.md`, hash in `evidence/refusal.txt`, `evidence/verify-match.png`; `docs/JUDGE.md` and README walk chain 133 with real addresses; `scripts/verify.mjs` labels and explorer follow the chain id; SSH key name dropped from the build doc (#24).
