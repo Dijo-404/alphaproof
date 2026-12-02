@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { EXPLORER, hsk, KEEPER, LOG, NETWORK, POOL, REPO_URL, V0_HASH, V1_HASH, VAULT } from "@/lib/chain";
 import { feed, REASONS, type Abstain, type Call } from "@/lib/feed";
+import { Gates } from "@/components/gates";
 import { Hero } from "@/components/hero";
+import { Ink } from "@/components/ink";
 import { Mark } from "@/components/mark";
 import type { Slab } from "@/components/register";
+import { Steps } from "@/components/steps";
 import { Tag, short } from "@/components/tag";
+import { Topbar } from "@/components/topbar";
 
 export const revalidate = 30;
 
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
+const hhmm = (at: number) => new Date(at * 1000).toISOString().slice(11, 16);
 
 function slabs(calls: Call[], abstains: Abstain[]): Slab[] {
   const c: Slab[] = calls.map((x) => ({
@@ -21,6 +26,7 @@ function slabs(calls: Call[], abstains: Abstain[]): Slab[] {
     k: x.k,
     horizon: x.horizon,
     hash: x.predHash,
+    brier: x.brier,
     href: `${EXPLORER}/tx/${x.tx}`,
   }));
   const a: Slab[] = abstains.map((x, i) => ({
@@ -34,6 +40,15 @@ function slabs(calls: Call[], abstains: Abstain[]): Slab[] {
   const all = [...c, ...a].sort((x, y) => x.at - y.at).slice(-30);
   if (all.length) return all;
   return Array.from({ length: 9 }, (_, i) => ({ key: `e${i}`, at: 0, kind: "EMPTY", status: "empty", note: "Waiting for the first commit" }));
+}
+
+function events(calls: Call[], abstains: Abstain[]) {
+  return [
+    ...calls.map((c) => ({ at: c.at, tx: c.tx, text: `Call #${c.id} ${c.dir === 0 ? "UP" : "DOWN"} > ${c.k} ticks ${(c.pBps / 100).toFixed(1)}% ${c.status}` })),
+    ...abstains.map((a) => ({ at: a.at, tx: a.tx, text: `Abstain ${REASONS[a.reason] ?? `reason ${a.reason}`}` })),
+  ]
+    .sort((x, y) => y.at - x.at)
+    .slice(0, 8);
 }
 
 const steps = [
@@ -63,6 +78,9 @@ export default async function Home() {
   const f = await feed();
   const b = f.board;
   const v = f.vault;
+  const count = f.calls.length + f.abstains.length;
+  const brier = b && b.resolved ? (b.sumBrier1e8 / b.resolved / 1e8).toFixed(4) : null;
+  const ticker = events(f.calls, f.abstains);
   const gates: [string, string][] = v
     ? [
         ["Per trade", `${v.params.tradeUsdt} USDT`],
@@ -78,172 +96,238 @@ export default async function Home() {
 
   return (
     <div className="site">
-      <header className="topbar">
-        <Link href="/" className="brand">
-          <Mark /> AlphaProof
-        </Link>
-        <nav aria-label="Main">
-          <a href="#how">
-            <i>[01]</i> How it works
-          </a>
-          <a href="#limits">
-            <i>[02]</i> Limits
-          </a>
-          <a href="#check">
-            <i>[03]</i> Check it
-          </a>
-          <Link href="/model">
-            <i>[04]</i> Model
-          </Link>
-        </nav>
-        <div className="topbar-end">
-          {NETWORK === "TESTNET" && <span className="net">Testnet</span>}
-          <Link href="/login" className="quiet-link">
-            Sign in
-          </Link>
-          <Link href="/dashboard" className="btn btn-small">
-            Dashboard
-          </Link>
-        </div>
-      </header>
+      <a href="#main" className="skip">
+        Skip to content
+      </a>
+      <Topbar testnet={NETWORK === "TESTNET"} />
 
-      <Hero slabs={slabs(f.calls, f.abstains)} block={f.block} lastAt={Math.max(0, ...f.calls.map((c) => c.at), ...f.abstains.map((a) => a.at))} chain={`Chain ${hsk.id} ${NETWORK === "TESTNET" ? "testnet" : "mainnet"}`}>
-        {b ? (
-          <div className="hero-meta">
-            <Tag label="LIVE" />
-            <span>
-              <b className="num">{b.committed}</b> calls
-            </span>
-            <span>
-              <b className="num">{b.abstained}</b> abstentions
-            </span>
-            <span>
-              <b className="num">{b.resolved}</b> resolved
-            </span>
-          </div>
-        ) : (
-          <div className="hero-meta">
-            <Tag label="NOT LIVE YET" />
-            <span>{LOG ? "The chain did not answer. The record will load on the next visit." : "PredictionLog is not deployed yet."}</span>
-          </div>
-        )}
-      </Hero>
+      <main id="main">
+        <Hero
+          slabs={slabs(f.calls, f.abstains)}
+          count={count}
+          live={!!b}
+          block={f.block}
+          lastAt={Math.max(0, ...f.calls.map((c) => c.at), ...f.abstains.map((a) => a.at))}
+          chain={`Chain ${hsk.id} ${NETWORK === "TESTNET" ? "testnet" : "mainnet"}`}
+        >
+          {b ? (
+            <div className="hero-meta">
+              <Tag label="LIVE" />
+              <span>
+                <b className="num">{b.committed + b.abstained}</b> entries on chain, newest in front
+              </span>
+            </div>
+          ) : (
+            <div className="hero-meta">
+              <Tag label="NOT LIVE YET" />
+              <span>{LOG ? "The chain did not answer. The record will load on the next visit." : "PredictionLog is not deployed yet."}</span>
+            </div>
+          )}
+        </Hero>
 
-      <p className="legend">Each card is one record from PredictionLog, newest in front. Scroll to go back in time, click a card to open its transaction.</p>
-
-      <section id="how" className="band how">
-        <div className="how-head">
-          <h2>How a call becomes a record</h2>
-          <p>Four steps, each one a transaction you can open on the explorer.</p>
-        </div>
-        <ol className="how-steps">
-          {steps.map((s, i) => (
-            <li key={s.name}>
-              <span className="how-n num">{i + 1}</span>
-              <div>
-                <h3>{s.name}</h3>
-                <p>{s.text}</p>
-                <code>{s.code}</code>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section id="limits" className="band gates">
-        <div className="gates-head">
-          <h2>What the vault refuses</h2>
-          <p>
-            These limits live in AgentVault. A trade that breaks one reverts, even when the keeper signs it. Try{" "}
-            <Link href="/agent">asking the agent to withdraw everything</Link>.
-          </p>
-        </div>
-        {v ? (
-          <dl className="gate-list">
-            {gates.map(([k, val]) => (
+        <div className="seam" aria-hidden="true" />
+        <section className="tally" aria-label="Scoreboard">
+          <dl>
+            {(
+              [
+                ["Calls", b?.committed],
+                ["Abstentions", b?.abstained],
+                ["Resolved", b?.resolved],
+                ["Mean Brier", brier ?? (b ? "n/a" : undefined)],
+              ] as const
+            ).map(([k, val]) => (
               <div key={k}>
                 <dt>{k}</dt>
-                <dd className="num">{val}</dd>
+                <dd className="num">{val ?? "--"}</dd>
               </div>
             ))}
-            <p className="caption">
-              <Tag label="LIVE" /> Read from params() at block {f.block.toLocaleString("en-US")}
-            </p>
           </dl>
-        ) : (
           <p className="caption">
-            <Tag label="NOT LIVE YET" /> AgentVault {VAULT ? "did not answer" : "is not deployed yet"}.
+            {b ? (
+              <>
+                <Tag label="LIVE" /> scoreboard() at block {f.block.toLocaleString("en-US")}. Lower Brier is better.
+              </>
+            ) : (
+              <>
+                <Tag label="NOT LIVE YET" /> PredictionLog {LOG ? "did not answer" : "is not deployed yet"}.
+              </>
+            )}
           </p>
-        )}
-      </section>
+        </section>
 
-      <section id="check" className="band check">
-        <h2>Check it yourself</h2>
-        <div className="check-grid">
-          <div className="check-card">
-            <h3>In the browser</h3>
-            <p>Recompute every score from chain events and pool state, then compare with scoreboard().</p>
-            <Link href="/verify" className="btn btn-small">
-              Run verification
-            </Link>
+        <section id="how" className="band how">
+          <div className="band-head">
+            <p className="eyebrow">[01] How it works</p>
+            <h2>
+              How a call becomes a <Ink>record</Ink>
+            </h2>
+            <p className="lede two">
+              <b>Four steps, each one a transaction you can open on the explorer.</b> Nothing is scored until it is sealed on chain.
+            </p>
           </div>
-          <div className="check-card">
-            <h3>From a terminal</h3>
-            <p>The same check with no web app in between.</p>
-            <code className="block">node scripts/verify.mjs --log {LOG ? short(LOG, 4) : "<address>"} --from &lt;deploy block&gt;</code>
+          <Steps steps={steps} />
+        </section>
+
+        <section id="limits" className="band gates">
+          <div className="band-head">
+            <p className="eyebrow">[02] The vault</p>
+            <h2>
+              What the vault <Ink>refuses</Ink>
+            </h2>
+            <p className="lead">
+              <span className="leader" aria-hidden="true" />
+              <b>The vault –</b> These limits live in AgentVault. A trade that breaks one reverts, even when the keeper signs it. Try{" "}
+              <Link href="/agent">asking the agent to withdraw everything</Link>.
+            </p>
           </div>
-        </div>
-        <ul className="evidence">
-          {(
-            [
-              ["PredictionLog", LOG],
-              ["AgentVault", VAULT],
-              ["Keeper", KEEPER],
-              ["WHSK/USDT pool", POOL],
-            ] as const
-          ).map(([name, a]) => (
-            <li key={name}>
-              <span>{name}</span>
-              {a ? (
-                <a href={`${EXPLORER}/address/${a}`} target="_blank" rel="noreferrer" className="mono">
-                  {short(a)}
-                </a>
-              ) : (
-                <Tag label="NOT LIVE YET" />
-              )}
+          {v ? (
+            <Gates gates={gates}>
+              <div className="caption">
+                <Tag label="LIVE" /> Read from params() at block {f.block.toLocaleString("en-US")}
+              </div>
+            </Gates>
+          ) : (
+            <p className="caption">
+              <Tag label="NOT LIVE YET" /> AgentVault {VAULT ? "did not answer" : "is not deployed yet"}.
+            </p>
+          )}
+        </section>
+
+        <section id="check" className="band check">
+          <div className="band-head">
+            <p className="eyebrow">[03] Check it</p>
+            <h2>
+              Check it <Ink>yourself</Ink>
+            </h2>
+            <p className="lead">
+              <span className="leader" aria-hidden="true" />
+              <b>The record –</b> Every score comes from public chain events and pool state. You do not have to trust this site to read it.
+            </p>
+          </div>
+          <div className="check-grid">
+            <div className="check-card">
+              <h3>In the browser</h3>
+              <p>Recompute every score from chain events and pool state, then compare with scoreboard().</p>
+              <Link href="/verify" className="btn btn-primary btn-small">
+                Run verification
+              </Link>
+            </div>
+            <div className="check-card">
+              <h3>From a terminal</h3>
+              <p>The same check with no web app in between.</p>
+              <code className="block">node scripts/verify.mjs --log {LOG ? short(LOG, 4) : "<address>"} --from &lt;deploy block&gt;</code>
+            </div>
+          </div>
+          <ul className="evidence">
+            {(
+              [
+                ["PredictionLog", LOG],
+                ["AgentVault", VAULT],
+                ["Keeper", KEEPER],
+                ["WHSK/USDT pool", POOL],
+              ] as const
+            ).map(([name, a]) => (
+              <li key={name}>
+                <span>{name}</span>
+                {a ? (
+                  <a href={`${EXPLORER}/address/${a}`} target="_blank" rel="noreferrer" className="mono">
+                    {short(a)}
+                  </a>
+                ) : (
+                  <Tag label="NOT LIVE YET" />
+                )}
+              </li>
+            ))}
+            <li>
+              <span>
+                v0 rule <Tag label="BASELINE" />
+              </span>
+              <span className="mono">{V0_HASH ? short(V0_HASH) : "not published"}</span>
             </li>
-          ))}
-          <li>
-            <span>
-              v0 rule <Tag label="BASELINE" />
-            </span>
-            <span className="mono">{V0_HASH ? short(V0_HASH) : "not published"}</span>
-          </li>
-          <li>
-            <span>
-              v1 logistic <Tag label={V1_HASH ? "BACKTEST" : "NOT LIVE YET"} />
-            </span>
-            <span className="mono">{V1_HASH ? short(V1_HASH) : "not published"}</span>
-          </li>
-        </ul>
-      </section>
+            <li>
+              <span>
+                v1 logistic <Tag label={V1_HASH ? "BACKTEST" : "NOT LIVE YET"} />
+              </span>
+              <span className="mono">{V1_HASH ? short(V1_HASH) : "not published"}</span>
+            </li>
+          </ul>
+        </section>
+
+        <section className="trust" aria-label="What AlphaProof never does">
+          <div>
+            <h3>Never asks for a seed phrase</h3>
+            <p>Connect a wallet to sign, or continue as a guest.</p>
+          </div>
+          <div>
+            <h3>Keeper key cannot withdraw</h3>
+            <p>A trade that breaks a vault limit reverts on chain.</p>
+          </div>
+          <Link href="/verify" className="trust-go">
+            [ Run verification → ]
+          </Link>
+        </section>
+      </main>
 
       <footer className="foot">
-        <span>
+        {ticker.length > 0 && (
+          <div className="ticker">
+            <Tag label="LIVE" />
+            <div className="ticker-win">
+            <div className="ticker-track" style={{ "--dur": `${Math.max(20, ticker.reduce((n, e) => n + e.text.length + 14, 0) * 0.2)}s` } as never}>
+              {[0, 1].map((k) => (
+                <ul key={k} aria-hidden={k === 1 || undefined}>
+                  {ticker.map((e) => (
+                    <li key={e.tx}>
+                      <a href={`${EXPLORER}/tx/${e.tx}`} target="_blank" rel="noreferrer" tabIndex={k ? -1 : undefined}>
+                        <span>{hhmm(e.at)}</span> {e.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+            </div>
+          </div>
+        )}
+        <div className="foot-cols">
+          <div>
+            <h3>Record</h3>
+            <Link href="/dashboard">Dashboard</Link>
+            <Link href="/verify">Verify</Link>
+            <Link href="/agent">Agent</Link>
+            <Link href="/model">Model</Link>
+          </div>
+          <div>
+            <h3>Contracts</h3>
+            {LOG && (
+              <a href={`${EXPLORER}/address/${LOG}`} target="_blank" rel="noreferrer">
+                PredictionLog
+              </a>
+            )}
+            {VAULT && (
+              <a href={`${EXPLORER}/address/${VAULT}`} target="_blank" rel="noreferrer">
+                AgentVault
+              </a>
+            )}
+            {!LOG && !VAULT && <span>Not deployed yet</span>}
+          </div>
+          <div>
+            <h3>Source</h3>
+            {REPO_URL && (
+              <a href={REPO_URL} target="_blank" rel="noreferrer">
+                Repository
+              </a>
+            )}
+            {REPO_URL && (
+              <a href={`${REPO_URL}/blob/main/docs/JUDGE.md`} target="_blank" rel="noreferrer">
+                Judge guide
+              </a>
+            )}
+          </div>
+        </div>
+        <p className="foot-note">
           <Mark /> AlphaProof. A verifiable record, not a performance claim. Nothing here is financial advice.
-        </span>
-        <span className="foot-links">
-          {REPO_URL && (
-            <a href={REPO_URL} target="_blank" rel="noreferrer">
-              Source
-            </a>
-          )}
-          {REPO_URL && (
-            <a href={`${REPO_URL}/blob/main/docs/JUDGE.md`} target="_blank" rel="noreferrer">
-              Judge guide
-            </a>
-          )}
-        </span>
+        </p>
       </footer>
     </div>
   );

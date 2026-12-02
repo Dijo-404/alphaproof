@@ -15,9 +15,12 @@ export type Slab = {
   k?: number;
   horizon?: number;
   hash?: string;
+  brier?: number;
   note?: string;
   href?: string;
 };
+
+export type Deck = { focus(i: number): void; step(d: number): void };
 
 type Progress = { get(): number; on(e: "change", f: (v: number) => void): () => void };
 
@@ -26,12 +29,14 @@ const CH = 1.42;
 const R = 6.2;
 const STEP = 0.205;
 const ink = { bg: "#161a20", line: "rgba(220,228,240,0.16)", t1: "#e8ebef", t2: "#a4adba", t3: "#7a8392", brass: "#c9a45c", miss: "#d98276" };
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-function face(s: Slab, mono: string, sans: string) {
+function face(s: Slab, mono: string, sans: string, scale: number) {
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 728;
+  c.width = Math.round(512 * scale);
+  c.height = Math.round(728 * scale);
   const g = c.getContext("2d")!;
+  g.scale(scale, scale);
   g.fillStyle = ink.bg;
   g.fillRect(0, 0, 512, 728);
   g.strokeStyle = ink.line;
@@ -48,13 +53,17 @@ function face(s: Slab, mono: string, sans: string) {
   g.textAlign = "left";
 
   g.fillStyle = ink.t1;
-  g.font = `600 86px ${sans}`;
-  g.fillText(s.kind === "EMPTY" ? "—" : s.kind === "ABSTAIN" ? "NONE" : s.kind, 44, 200);
-
+  g.font = `600 expanded 72px ${sans}`;
+  g.fontStretch = "expanded";
+  const head = s.kind === "EMPTY" ? "—" : s.kind === "ABSTAIN" ? "NONE" : s.kind;
+  g.fillText(head, 44, 196);
   if (s.p !== undefined) {
+    const x = 44 + g.measureText(head).width + 16;
     g.fillStyle = ink.t2;
-    g.font = `500 24px ${mono}`;
-    g.fillText("PROBABILITY", 48, 290);
+    g.font = `500 22px ${mono}`;
+    g.fillText(`> ${s.k} TICKS`, x, 196);
+
+    g.fillText("P(MOVE > K)", 48, 290);
     g.fillStyle = ink.t1;
     g.font = `500 64px ${mono}`;
     g.fillText(`${(s.p * 100).toFixed(1)}%`, 44, 360);
@@ -64,7 +73,7 @@ function face(s: Slab, mono: string, sans: string) {
     g.fillRect(48, 388, 416 * Math.min(1, s.p), 10);
     g.fillStyle = ink.t3;
     g.font = `500 22px ${mono}`;
-    g.fillText(`K ${s.k} TICKS   H ${Math.round((s.horizon ?? 0) / 60)} MIN`, 48, 446);
+    g.fillText(`H ${Math.round((s.horizon ?? 0) / 60)} MIN`, 48, 446);
   } else {
     g.fillStyle = ink.t2;
     g.font = `500 26px ${mono}`;
@@ -106,42 +115,78 @@ function face(s: Slab, mono: string, sans: string) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  if (scale < 1) {
+    t.generateMipmaps = false;
+    t.minFilter = THREE.LinearFilter;
+  }
   return t;
 }
 
-export function Register({ slabs, progress, onReady }: { slabs: Slab[]; progress: Progress; onReady?: () => void }) {
+export function Register({
+  slabs,
+  progress,
+  deck,
+  onReady,
+  onFocus,
+}: {
+  slabs: Slab[];
+  progress: Progress;
+  deck?: { current: Deck | null };
+  onReady?: () => void;
+  onFocus?: (i: number) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const ready = useRef(onReady);
+  const focused = useRef(onFocus);
   ready.current = onReady;
+  focused.current = onFocus;
 
   useEffect(() => {
     const el = host.current;
     if (!el) return;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
+    } catch {
+      ready.current?.();
+      return;
+    }
+
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     let still = mq.matches;
     let dirty = true;
+    let raf = 0;
+    let visible = true;
+    const kick = () => {
+      dirty = true;
+      raf ||= requestAnimationFrame(tick);
+    };
     const onMq = (e: MediaQueryListEvent) => {
       still = e.matches;
-      dirty = true;
+      kick();
     };
     mq.addEventListener("change", onMq);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 0.9;
     renderer.domElement.setAttribute("aria-hidden", "true");
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog("#0d1014", 6, 11.5);
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room = new RoomEnvironment();
+    const envRT = pmrem.fromScene(room, 0.04);
+    scene.environment = envRT.texture;
     scene.environmentIntensity = 0.5;
     const key = new THREE.DirectionalLight("#fff1d6", 2.2);
     key.position.set(2, 4, 3);
-    scene.add(key, new THREE.AmbientLight("#ffffff", 0.6));
+    const rim = new THREE.DirectionalLight("#c9a45c", 0.8);
+    rim.position.set(-4, 1.5, -9);
+    scene.add(key, rim, new THREE.AmbientLight("#ffffff", 0.25));
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
     camera.position.set(0, 0.35, 0.4);
@@ -156,34 +201,62 @@ export function Register({ slabs, progress, onReady }: { slabs: Slab[]; progress
       miss: new THREE.MeshStandardMaterial({ color: "#8e4a41", metalness: 0.4, roughness: 0.5 }),
       other: new THREE.MeshStandardMaterial({ color: "#2a313b", metalness: 0.5, roughness: 0.4 }),
     };
-
-    const cards: { mesh: THREE.Mesh; i: number; lift: number }[] = [];
-    const textures: THREE.Texture[] = [];
-    const faces: THREE.Material[] = [];
-    let disposed = false;
-
-    document.fonts.ready.then(() => {
-      if (disposed) return;
-      slabs.forEach((s, i) => {
-        const tex = face(s, mono, sans);
-        textures.push(tex);
-        const front = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.05 });
-        faces.push(front);
-        const side = s.status === "hit" ? edge.hit : s.status === "miss" ? edge.miss : edge.other;
-        const mesh = new THREE.Mesh(geo, [side, side, side, side, front, edge.other]);
-        mesh.userData.i = i;
-        scene.add(mesh);
-        cards.push({ mesh, i, lift: 0 });
-      });
-      dirty = true;
-      ready.current?.();
-    });
+    const frameGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(CW + 0.03, CH + 0.03));
+    const frameMat = new THREE.LineBasicMaterial({ color: "#c9a45c", transparent: true, opacity: 0 });
+    const frame = new THREE.LineSegments(frameGeo, frameMat);
+    frame.position.z = 0.014;
 
     const last = slabs.length - 1;
+    const textures: THREE.Texture[] = [];
+    const cards = slabs.map((s, i) => {
+      const front = new THREE.MeshStandardMaterial({ color: "#ffffff", map: null, roughness: 0.62, metalness: 0.05 });
+      const side = s.status === "hit" ? edge.hit : s.status === "miss" ? edge.miss : edge.other;
+      const mesh = new THREE.Mesh(geo, [side, side, side, side, front, edge.other]);
+      mesh.userData.i = i;
+      scene.add(mesh);
+      return { mesh, front, i, lift: 0, drawn: false };
+    });
+    let disposed = false;
+    let idle = 0;
+
+    const draw = (n: number) => {
+      let done = 0;
+      for (let i = last; i >= 0 && done < n; i--) {
+        const c = cards[i];
+        if (c.drawn) continue;
+        const tex = face(slabs[i], mono, sans, last - i < 3 ? 1 : 0.75);
+        textures.push(tex);
+        c.front.map = tex;
+        c.front.needsUpdate = true;
+        c.drawn = true;
+        done++;
+      }
+      kick();
+      return done;
+    };
+    const later = (f: () => void) =>
+      "requestIdleCallback" in window ? window.requestIdleCallback(f) : (setTimeout(f, 32) as unknown as number);
+    const rest = () => {
+      if (disposed) return;
+      if (draw(4)) idle = later(rest);
+    };
+
+    Promise.all([document.fonts.load(`600 expanded 72px ${sans}`), document.fonts.load(`500 22px ${mono}`)])
+      .catch(() => null)
+      .then(() => {
+        if (disposed) return;
+        draw(8);
+        ready.current?.();
+        idle = later(rest);
+      });
+
     let offset = 0;
     let target = 0;
-    const fan = { v: still ? 1 : 0 };
     let hover = -1;
+    let shown = -2;
+    let shift = 1;
+    let wide = true;
+    const fan = { v: still ? 1 : 0 };
 
     const fanIn = still
       ? null
@@ -192,42 +265,68 @@ export function Register({ slabs, progress, onReady }: { slabs: Slab[]; progress
           duration: 1400,
           delay: 300,
           ease: "outExpo",
-          onUpdate: () => {
-            dirty = true;
-          },
+          onUpdate: kick,
         });
 
+    const frontIndex = () => clamp(Math.round(last - offset), 0, last);
+
     const layout = () => {
+      const f = frontIndex();
       for (const c of cards) {
-        const rel = (c.i - last + offset) * STEP * fan.v;
+        const u = c.i - last + offset;
+        const rel = u * STEP * fan.v;
         const r = R - c.lift;
         c.mesh.position.set(Math.sin(rel) * r, -0.1 + c.lift * 0.12, -Math.cos(rel) * r + 0.4);
         c.mesh.rotation.set(0, -rel, rel * -0.08);
-        c.mesh.visible = Math.abs(rel) < 1.4;
+        const fade = wide ? 1 - shift * (1 - clamp((u + 1.1) / 0.8, 0, 1)) : 1;
+        const dim = Math.max(0.35, 1 - 0.18 * Math.abs(u)) * fade;
+        c.front.color.setScalar(c.i === hover ? 1 : dim);
+        c.mesh.visible = c.drawn && Math.abs(rel) < 1.4 && fade > 0.04;
       }
+      if (cards[f] && frame.parent !== cards[f].mesh) cards[f].mesh.add(frame);
+      return f;
     };
 
     const resize = () => {
       const { width, height } = el.getBoundingClientRect();
       renderer.setSize(width, height, false);
+      wide = width > 860;
+      camera.fov = wide ? 34 : 26;
       camera.aspect = width / Math.max(1, height);
-      const wide = width > 860;
-      camera.setViewOffset(width, height, wide ? -width * 0.25 : 0, wide ? 0 : height * 0.3, width, height);
+      camera.setViewOffset(width, height, wide ? -width * 0.18 * shift : 0, 0, width, height);
       camera.updateProjectionMatrix();
-      dirty = true;
+      kick();
     };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     resize();
 
     const unScroll = progress.on("change", (v) => {
-      target = still ? 0 : v * Math.min(last, 14);
-      dirty = true;
+      const s = still ? 1 : 1 - clamp(v / 0.25, 0, 1);
+      if (s !== shift) {
+        shift = s;
+        resize();
+      }
+      if (!still) target = v * Math.min(last, 14);
+      kick();
     });
+
+    const api: Deck = {
+      focus(i) {
+        hover = i;
+        target = clamp(last - i, 0, last);
+        kick();
+      },
+      step(d) {
+        target = clamp(Math.round(target) + d, 0, last);
+        kick();
+      },
+    };
+    if (deck) deck.current = api;
 
     const ray = new THREE.Raycaster();
     const ptr = new THREE.Vector2();
-    const pick = (e: PointerEvent) => {
+    const pick = (e: PointerEvent | MouseEvent) => {
       const r = el.getBoundingClientRect();
       ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ptr, camera);
@@ -242,32 +341,37 @@ export function Register({ slabs, progress, onReady }: { slabs: Slab[]; progress
       if (i !== hover) {
         hover = i;
         el.style.cursor = i >= 0 && slabs[i].href ? "pointer" : "";
-        dirty = true;
+        kick();
       }
     };
-    const onClick = (e: PointerEvent) => {
+    const down = { x: 0, y: 0 };
+    const onDown = (e: PointerEvent) => {
+      down.x = e.clientX;
+      down.y = e.clientY;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
       const i = pick(e);
       if (i >= 0 && slabs[i].href) window.open(slabs[i].href, "_blank", "noopener");
     };
     const onLeave = () => {
       hover = -1;
       el.style.cursor = "";
-      dirty = true;
+      kick();
     };
     el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerup", onClick);
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("click", onClick);
     el.addEventListener("pointerleave", onLeave);
 
-    let visible = true;
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      dirty = true;
+      if (visible) kick();
     });
     io.observe(el);
 
-    let raf = 0;
-    const tick = () => {
-      raf = requestAnimationFrame(tick);
+    function tick() {
+      raf = 0;
       if (!visible) return;
       let moving = false;
       const d = target - offset;
@@ -282,33 +386,53 @@ export function Register({ slabs, progress, onReady }: { slabs: Slab[]; progress
           moving = true;
         }
       }
+      const glow = moving ? 0 : 1;
+      if (Math.abs(glow - frameMat.opacity) > 0.01) {
+        frameMat.opacity += still ? glow - frameMat.opacity : (glow - frameMat.opacity) * 0.15;
+        moving = true;
+      }
       if (!dirty && !moving) return;
       dirty = false;
-      layout();
+      const f = layout();
+      const now = hover >= 0 ? hover : f;
+      if (now !== shown) {
+        shown = now;
+        focused.current?.(now);
+      }
       renderer.render(scene, camera);
-    };
-    tick();
+      if (moving) raf = requestAnimationFrame(tick);
+    }
+    kick();
 
     return () => {
       disposed = true;
+      if (deck?.current === api) deck.current = null;
       cancelAnimationFrame(raf);
+      if ("cancelIdleCallback" in window) window.cancelIdleCallback(idle);
+      clearTimeout(idle);
       fanIn?.pause();
       ro.disconnect();
       io.disconnect();
       unScroll();
       mq.removeEventListener("change", onMq);
       el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerup", onClick);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("click", onClick);
       el.removeEventListener("pointerleave", onLeave);
       geo.dispose();
+      frameGeo.dispose();
+      frameMat.dispose();
       textures.forEach((t) => t.dispose());
-      faces.forEach((m) => m.dispose());
+      cards.forEach((c) => c.front.dispose());
       Object.values(edge).forEach((m) => m.dispose());
+      envRT.dispose();
+      room.dispose();
       pmrem.dispose();
+      renderer.forceContextLoss();
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [slabs, progress]);
+  }, [slabs, progress, deck]);
 
   return <div ref={host} className="register" />;
 }
