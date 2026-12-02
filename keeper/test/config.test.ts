@@ -21,6 +21,14 @@ describe("checkModel", () => {
     expect(() => checkModel("v1", 1800, 20, path)).toThrow(/K_TICKS 20/);
   });
 
+  it("refuses a v1 model with a string horizon or a null body", () => {
+    const bad = join(dir, "bad.json");
+    writeFileSync(bad, JSON.stringify({ horizon: "1800", k: 10 }));
+    expect(() => checkModel("v1", 1800, 10, bad)).toThrow(/horizon "1800" k 10/);
+    writeFileSync(bad, "null");
+    expect(() => checkModel("v1", 1800, 10, bad)).toThrow(/horizon undefined k undefined/);
+  });
+
   it("skips the check for v0", () => {
     expect(() => checkModel("v0", 7200, 20, join(dir, "missing.json"))).not.toThrow();
   });

@@ -117,6 +117,7 @@ async function cycle() {
     await send(cfg.log, logAbi, "abstain", [fh, 3]);
     return;
   }
+  checkModel(cfg.model, cfg.horizon, cfg.k);
   const model = loadModel(cfg.model);
   for (const d of model.decide(f)) {
     if (d.kind === "abstain") {
@@ -200,7 +201,7 @@ try {
   process.exit(1);
 }
 
-log(`keeper startmodel ${cfg.model} horizon ${cfg.horizon} k ${cfg.k} log ${cfg.log} vault ${cfg.vault ?? "none"}${cfg.dryRun ? " DRY_RUN" : ""}`);
+log(`keeper start model ${cfg.model} horizon ${cfg.horizon} k ${cfg.k} log ${cfg.log} vault ${cfg.vault ?? "none"}${cfg.dryRun ? " DRY_RUN" : ""}`);
 
 if (process.argv.includes("--once")) {
   await cycle();

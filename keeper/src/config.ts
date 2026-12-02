@@ -51,8 +51,8 @@ export const cfg = {
 export function checkModel(name: "v0" | "v1", horizon: number, k: number, path?: string | URL) {
   if (name !== "v1") return;
   const m = JSON.parse(readFileSync(path ?? new URL("../../model/model_v1.json", import.meta.url), "utf8"));
-  if (m.horizon !== horizon || m.k !== k) {
-    throw new Error(`model_v1.json has horizon ${m.horizon} k ${m.k} but env has HORIZON ${horizon} K_TICKS ${k}`);
+  if (m?.horizon !== horizon || m?.k !== k) {
+    throw new Error(`model_v1.json has horizon ${JSON.stringify(m?.horizon)} k ${JSON.stringify(m?.k)} but env has HORIZON ${horizon} K_TICKS ${k}`);
   }
 }
 
