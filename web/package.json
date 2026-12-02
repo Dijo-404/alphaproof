@@ -1,0 +1,27 @@
+{
+  "name": "alphaproof-web",
+  "private": true,
+  "scripts": {
+    "copy-abi": "mkdir -p lib/abi && cp ../abi/*.json lib/abi/",
+    "predev": "npm run copy-abi",
+    "prebuild": "npm run copy-abi",
+    "pretest": "npm run copy-abi",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "next": "^14.2.15",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "viem": "^2.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

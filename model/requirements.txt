@@ -1,0 +1,7 @@
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+requests>=2.31
+eth-abi>=5.0
+pycryptodome>=3.20
+pytest>=8.0

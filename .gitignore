@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/dry-run/
+__pycache__/
+.venv/
+.pytest_cache/
+model/data/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+web/lib/abi/
