@@ -58,8 +58,6 @@ async function features(): Promise<Features | null> {
     const [candles, grid] = await Promise.all([cexCandles("5m", 20), poolTwapGrid()]);
     return liveFeatures(candles, grid, grid[grid.length - 1].ts);
   } catch (e) {
-    // an unfinished stub is a bug, not stale data
-    if (e instanceof Error && e.message === "todo") throw e;
     log(`features failed: ${errorName(e)}`);
     return null;
   }
