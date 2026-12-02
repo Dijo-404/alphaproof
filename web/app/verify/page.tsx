@@ -55,8 +55,9 @@ export default function Verify() {
       {error && <p style={{ color: "#b00" }}>Error: {error}</p>}
       {report && (
         <>
-          <h2 style={{ padding: 8, color: "#fff", background: report.match ? "#070" : "#b00" }}>
-            {report.match ? "MATCH" : "MISMATCH"} at block {report.block.toString()} {tag("LIVE")}
+          <h2 style={{ padding: 8, color: "#fff", background: !report.match ? "#b00" : report.mine.resolved ? "#070" : "#555" }}>
+            {!report.match ? "MISMATCH" : report.mine.resolved ? "MATCH" : "NOTHING RESOLVED YET"} at block{" "}
+            {report.block.toString()} {tag("LIVE")}
           </h2>
           <table style={{ borderCollapse: "collapse" }}>
             <thead>

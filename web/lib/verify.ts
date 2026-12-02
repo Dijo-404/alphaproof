@@ -4,6 +4,8 @@ import { client, logAbi, LOG, POOL, DEPLOY_BLOCK, V0_HASH, V1_HASH } from "./cha
 export const CHUNK = 4000n;
 export const WINDOW = 600;
 export const DEEP = 10;
+export const EVENTS = ["PredictionCommitted", "PredictionResolved", "PredictionRevealed", "PredictionVoid"];
+const eventAbi = logAbi.filter((x) => x.type === "event" && EVENTS.includes(x.name));
 
 const poolAbi = parseAbi([
   "function observe(uint32[] secondsAgos) view returns (int56[] tickCumulatives, uint160[] secondsPerLiquidityCumulativeX128s)",
@@ -72,6 +74,7 @@ export function recompute(logs: Log[]) {
   const rows = new Map<bigint, Row>();
   const orphans: bigint[] = [];
   for (const { eventName, args, blockNumber, transactionHash } of logs) {
+    if (!EVENTS.includes(eventName)) continue;
     if (eventName === "PredictionCommitted") {
       rows.set(args.id, {
         id: args.id,
@@ -147,7 +150,7 @@ async function deepCheck(rows: Row[]) {
     } catch (e) {
       r.deep = "skipped";
       r.deepNote = (e as { shortMessage?: string }).shortMessage ?? String(e);
-      note ??= `The RPC did not serve pool state at the resolve block: ${r.deepNote}`;
+      note ??= `Deep check could not run: ${r.deepNote}`;
     }
   }
   return note;
@@ -159,7 +162,7 @@ export async function run(): Promise<Report> {
   const logs: Log[] = [];
   for (let from = DEPLOY_BLOCK; from <= block; from += CHUNK) {
     const to = from + CHUNK - 1n < block ? from + CHUNK - 1n : block;
-    const part = await client.getContractEvents({ address: LOG, abi: logAbi, fromBlock: from, toBlock: to });
+    const part = await client.getContractEvents({ address: LOG, abi: eventAbi, fromBlock: from, toBlock: to });
     logs.push(...(part as unknown as Log[]));
   }
   const { rows, mine, orphans } = recompute(logs);

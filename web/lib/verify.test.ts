@@ -81,6 +81,19 @@ describe("recompute", () => {
     expect(rowsOk(bad.rows)).toBe(false);
   });
 
+  it("ignores non-prediction events", () => {
+    const other = (eventName: string, args: Record<string, unknown>): Log => ({ eventName, args, blockNumber: 1n, transactionHash: tx });
+    const { orphans, mine } = recompute([
+      other("OwnershipTransferred", { previousOwner: "0x0", newOwner: "0x1" }),
+      other("PredictorSet", { who: "0x2", ok: true }),
+      commit(0n, 0, 7000, -301534),
+      other("Abstained", { predictor: "0x2", featuresHash: "0x3", reason: 1, at: 2 }),
+      resolved(0n, true, -301520, 9_000_000),
+    ]);
+    expect(orphans).toEqual([]);
+    expect(mine.resolved).toBe(1);
+  });
+
   it("reports resolutions without a commit", () => {
     expect(recompute([resolved(5n, true, 0, 0)]).orphans).toEqual([5n]);
   });
