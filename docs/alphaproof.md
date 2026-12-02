@@ -1383,7 +1383,7 @@ Templates for every file below are already written in the bundle (`README.md` + 
 | 0:45–1:10 | Blockscout: call `resolve(id)` live, show `PredictionResolved` | "Anyone can resolve. The contract reads the HSKSwap TWAP, decides hit or miss, and stores a Brier score. Abstains are logged too, so silence is visible." |
 | 1:10–1:40 | /verify → Run → MATCH | "You don't have to trust our dashboard. This page recomputes every score in your browser from events and pool state." |
 | 1:40–2:10 | /agent: `buy 50 usdt` → OverTradeCap, `withdraw everything` → owner-only | "Trades only go through a vault. Size, cooldown, loss cap, price-manipulation and slippage checks are enforced by the contract, so even our own agent gets refused." |
-| 2:10–2:30 | model-card / BACKTEST table | "Live calls use a labelled baseline. The ML model only goes live if the walk-forward backtest beats climatology with a confidence interval above zero, in both directions. Here's the result. No profit claims, just a record you can check." |
+| 2:10–2:30 | model-card / BACKTEST table | "Live calls use a labelled baseline. The ML model only goes live if the walk-forward backtest beats climatology with a confidence interval above zero, in both directions. Here's the result. No performance claims, just a record you can check." |
 
 Record at 1080p, browser zoom 125%, hide bookmarks and wallet extensions, no keys or `.env` on screen. Do one dry run, then record. Captions optional.
 
@@ -1463,7 +1463,7 @@ Cut order if time runs short: v1 model → vault buys (keep refusals) → deep T
 | HashKey Global klines limit is 100, not 1000 | Medium | Fetch slower | `fetch_data.py` pages with `endTime`; set limit to 100 if errors |
 | Train/serve skew | Low | Wrong live p | Parity tests (features + v1) must pass before `MODEL=v1` |
 | Leaked key | Low | Burner funds lost | Burner only, chmod 600 `.env`, secret grep before every push |
-| Over-claiming | Medium | Judge trust | Labels everywhere; no profit words; UNVERIFIED tags |
+| Over-claiming | Medium | Judge trust | Labels everywhere; banned-word grep; UNVERIFIED tags |
 
 ### 10.4 Open items (UNVERIFIED until someone checks)
 
