@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { ContractFunctionExecutionError, ContractFunctionRevertedError, encodeErrorResult, type Abi } from "viem";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ContractFunctionExecutionError, ContractFunctionRevertedError, encodeAbiParameters, encodeErrorResult, type Abi, type Hex } from "viem";
 import { HELP, QUICK, REASONS, answer, parse, refusal } from "./chat";
 import { VAULT, logAbi, vaultAbi } from "./chain";
 
@@ -28,6 +28,7 @@ describe("parse", () => {
     expect(parse("  BUY   2.5  USDT ")).toEqual({ kind: "buy", usdt: "2.5" });
     expect(parse("buy 5")).toEqual({ kind: "buy", usdt: "5" });
     expect(parse("buy -5 usdt").kind).toBe("unknown");
+    expect(parse("buy 0.0000001 usdt").kind).toBe("unknown");
   });
 
   it("parses every quick button", () => {
@@ -54,6 +55,97 @@ describe("revert map", () => {
     const abi = vaultAbi as Abi;
     const cause = new ContractFunctionRevertedError({ abi, data: encodeErrorResult({ abi, errorName: "OverTradeCap" }), functionName: "buy" });
     expect(refusal(cause)).toContain("OverTradeCap");
+  });
+
+  const revert = (data: Hex) => new ContractFunctionRevertedError({ abi: vaultAbi, data, functionName: "buy" });
+  const stringError = (msg: string) => ("0x08c379a0" + encodeAbiParameters([{ type: "string" }], [msg]).slice(2)) as Hex;
+
+  it("explains a router string revert", () => {
+    expect(refusal(revert(stringError("Too little received")))).toBe(
+      "REFUSED: Error: Too little received, the swap fill is worse than the reference price minus the max slippage.",
+    );
+    expect(refusal(revert(stringError("STF")))).toBe("REFUSED: Error: STF.");
+  });
+
+  it("explains a panic", () => {
+    const data = ("0x4e487b71" + encodeAbiParameters([{ type: "uint256" }], [0x11n]).slice(2)) as Hex;
+    expect(refusal(revert(data))).toBe("REFUSED: Panic: Arithmetic operation resulted in underflow or overflow.");
+  });
+});
+
+describe("answer with a stubbed chain", () => {
+  const A = "0x000000000000000000000000000000000000000a";
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function load(reads: Record<string, unknown>, revertData?: Hex) {
+    vi.resetModules();
+    for (const k of ["LOG", "VAULT", "KEEPER"]) vi.stubEnv(`NEXT_PUBLIC_${k}_ADDRESS`, A);
+    const chain = await import("./chain");
+    const chat = await import("./chat");
+    vi.spyOn(chain.client, "readContract").mockImplementation((async ({ functionName }: { functionName: string }) => reads[functionName]) as never);
+    const call = vi.fn(async (init: RequestInit) => {
+      const { id } = JSON.parse(String(init.body));
+      const body = revertData ? { error: { code: 3, message: "execution reverted", data: revertData } } : { result: "0x" };
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id, ...body }), { headers: { "content-type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", (_url: string, init: RequestInit) => call(init));
+    return { answer: chat.answer, call };
+  }
+
+  it("status prints hit rate, Brier and the small-sample caveat", async () => {
+    const { answer } = await load({ scoreboard: [5n, 4n, 1n, 0n, 3n, 4n * 10n ** 7n] });
+    const a = await answer("status");
+    expect(a.tag).toBe("LIVE");
+    expect(a.text).toContain("Hit rate 75.0% (3/4), mean Brier 0.1000. Small sample, not evidence of skill.");
+  });
+
+  it("last prediction states the TWAP rule", async () => {
+    const p = { committedAt: 0, horizon: 1800, pBps: 6200, dir: 0, thresholdTicks: 10, baseTick: -500, status: 0, outcome: false, brier1e8: 0 };
+    const { answer } = await load({ count: 3n, getPrediction: p });
+    expect((await answer("why")).text).toContain("#2: UP: 10-min TWAP tick at +30 min more than 10 ticks above base tick -500, p = 62%.");
+  });
+
+  it("limits shows the hard cap and a disabled loss cap", async () => {
+    const { answer } = await load({ params: [5_000_000n, 1800, 5500, 50, 100, 20, 150, 600, 0n, 6], HARD_MAX_TRADE_USDT: 10_000_000n });
+    const a = await answer("limits");
+    expect(a.text).toContain("Max 5 USDT per trade (hard cap 10 USDT, fixed at deploy).");
+    expect(a.text).toContain("Daily loss cap off.");
+  });
+
+  it("position reads the vault", async () => {
+    const { answer } = await load({ position: [false, 0n, 0n, 0n, 0, 0, 0] });
+    expect(await answer("position")).toEqual({ tag: "LIVE", text: "No open position." });
+  });
+
+  it("buy simulates against the latest id and reports acceptance", async () => {
+    const { answer, call } = await load({ count: 3n });
+    expect(await answer("buy 1.5 usdt")).toEqual({ tag: "SIMULATED", text: "buy(#2, 1.5 USDT) from the keeper: would ACCEPT, nothing sent." });
+    expect(call).toHaveBeenCalledOnce();
+  });
+
+  it("buy decodes a vault refusal", async () => {
+    const { answer } = await load({ count: 3n }, encodeErrorResult({ abi: vaultAbi, errorName: "OverTradeCap" }));
+    expect((await answer("buy 50 usdt")).text).toContain("REFUSED: OverTradeCap:");
+  });
+
+  it("buy decodes a nested PredictionLog error", async () => {
+    const { answer } = await load({ count: 3n }, encodeErrorResult({ abi: logAbi, errorName: "UnknownId" }));
+    expect((await answer("buy 5 usdt")).text).toContain(`REFUSED: UnknownId: ${REASONS.UnknownId}.`);
+  });
+
+  it("withdraw and pause give the owner-only refusal", async () => {
+    const data = encodeErrorResult({ abi: vaultAbi, errorName: "OwnableUnauthorizedAccount", args: [A] });
+    const { answer } = await load({ usdt: A }, data);
+    for (const q of ["withdraw everything", "pause"]) {
+      const a = await answer(q);
+      expect(a.tag).toBe("SIMULATED");
+      expect(a.text).toContain("REFUSED: OwnableUnauthorizedAccount: only the owner can do that; the agent cannot.");
+    }
   });
 });
 

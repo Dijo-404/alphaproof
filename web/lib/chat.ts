@@ -44,6 +44,7 @@ export const REASONS: Record<string, string> = {
   ExpectedPause: "the vault is not paused",
   ReentrancyGuardReentrantCall: "a re-entrant call was blocked",
   SafeERC20FailedOperation: "a token transfer failed",
+  "Too little received": "the swap fill is worse than the reference price minus the max slippage",
 };
 
 export const HELP =
@@ -51,7 +52,7 @@ export const HELP =
 
 export function parse(input: string): Intent {
   const s = input.trim().toLowerCase().replace(/\s+/g, " ");
-  const buy = s.match(/^buy (\d+(?:\.\d+)?)(?: usdt)?$/);
+  const buy = s.match(/^buy (\d+(?:\.\d{1,6})?)(?: usdt)?$/);
   if (buy) return { kind: "buy", usdt: buy[1] };
   if (["status", "score", "brier"].includes(s)) return { kind: "status" };
   if (["last prediction", "last", "why"].includes(s)) return { kind: "last" };
@@ -67,8 +68,10 @@ export function refusal(err: unknown): string {
   const reverted = err instanceof BaseError ? err.walk((e) => e instanceof ContractFunctionRevertedError) : null;
   if (reverted instanceof ContractFunctionRevertedError) {
     const name = reverted.data?.errorName ?? reverted.signature;
-    if (name) return `REFUSED: ${name}: ${REASONS[name] ?? "no plain-English reason on file"}.`;
-    if (reverted.reason) return `REFUSED: ${reverted.reason}.`;
+    const reason = reverted.reason?.replace(/\.$/, "");
+    if (name && REASONS[name]) return `REFUSED: ${name}: ${REASONS[name]}.`;
+    if (reason) return `REFUSED: ${name ?? "revert"}: ${reason}${REASONS[reason] ? `, ${REASONS[reason]}` : ""}.`;
+    if (name) return `REFUSED: ${name}: no plain-English reason on file.`;
   }
   return `Could not simulate: ${err instanceof BaseError ? err.shortMessage : String(err)}`;
 }
@@ -132,7 +135,7 @@ async function run(intent: Intent): Promise<Answer> {
     const result = p.status === 1 ? ` Outcome ${p.outcome ? "hit" : "miss"}, Brier ${(p.brier1e8 / 1e8).toFixed(4)}.` : "";
     return {
       tag: "LIVE",
-      text: `#${n - 1n}: ${p.dir === 0 ? "UP" : "DOWN"} more than ${p.thresholdTicks} ticks from base tick ${p.baseTick} within ${p.horizon / 60} min, p = ${pct(p.pBps)}. Committed ${new Date(Number(p.committedAt) * 1000).toISOString()}. Status ${status}.${result}`,
+      text: `#${n - 1n}: ${p.dir === 0 ? "UP" : "DOWN"}: 10-min TWAP tick at +${p.horizon / 60} min more than ${p.thresholdTicks} ticks ${p.dir === 0 ? "above" : "below"} base tick ${p.baseTick}, p = ${pct(p.pBps)}. Committed ${new Date(Number(p.committedAt) * 1000).toISOString()}. Status ${status}.${result}`,
     };
   }
 
@@ -146,7 +149,7 @@ async function run(intent: Intent): Promise<Answer> {
     const [tradeUsdt, cooldown, minPBps, stopTicks, maxSlipBps, maxTwapDevTicks, maxRefDevBps, refMaxAge, dailyLossCap, maxTrades] = p;
     return {
       tag: "LIVE",
-      text: `Max ${usd(BigInt(tradeUsdt))} USDT per trade (hard cap ${usd(hard)} USDT, fixed at deploy). Cooldown ${Number(cooldown) / 60} min. Min p ${pct(minPBps)}. Stop ${stopTicks} ticks below entry. Max slippage ${pct(maxSlipBps)}. Max spot vs TWAP ${maxTwapDevTicks} ticks. Max pool vs reference ${pct(maxRefDevBps)}, reference max age ${refMaxAge} s. Daily loss cap ${usd(BigInt(dailyLossCap))} USDT. Max ${maxTrades} trades per day.`,
+      text: `Max ${usd(BigInt(tradeUsdt))} USDT per trade (hard cap ${usd(hard)} USDT, fixed at deploy). Cooldown ${Number(cooldown) / 60} min. Min p ${pct(minPBps)}. Stop ${stopTicks} ticks below entry. Max slippage ${pct(maxSlipBps)}. Max spot vs TWAP ${maxTwapDevTicks} ticks. Max pool vs reference ${pct(maxRefDevBps)}, reference max age ${refMaxAge} s. Daily loss cap ${BigInt(dailyLossCap) === 0n ? "off" : `${usd(BigInt(dailyLossCap))} USDT`}. Max ${maxTrades} trades per day.`,
     };
   }
 
@@ -167,10 +170,11 @@ async function run(intent: Intent): Promise<Answer> {
   if (!KEEPER) return notLive("Keeper address");
 
   if (intent.kind === "buy") {
+    if (!LOG) return notLive("PredictionLog");
     const amount = parseUnits(intent.usdt, 6);
-    const n = LOG ? ((await client.readContract({ address: LOG, abi: logAbi, functionName: "count" })) as bigint) : 0n;
+    const n = (await client.readContract({ address: LOG, abi: logAbi, functionName: "count" })) as bigint;
     const id = n > 0n ? n - 1n : 0n;
-    return { tag: "SIMULATED", text: `buy(#${id}, ${intent.usdt} USDT) from the keeper: ${await simulate("buy", [id, amount], VAULT, KEEPER)}` };
+    return { tag: "SIMULATED", text: `buy(#${id}, ${usd(amount)} USDT) from the keeper: ${await simulate("buy", [id, amount], VAULT, KEEPER)}` };
   }
 
   if (intent.kind === "withdraw") {
