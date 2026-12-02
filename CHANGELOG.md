@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Foundry `PredictionLogTest`: TWAP base tick, commit guards, UP/DOWN Brier (p = 7000), strict threshold, resolve errors, scoreboard, VOID, reveal, negative-tick rounding, renounce lock, and a 1,000-run Brier bound fuzz.
 - Mainnet fork tests in `contracts/test/Fork.t.sol` for the WHSK/USDT pool, a 2 USDT buy and close, and a SIMULATED commit/resolve. Skipped unless `FORK=1`.
+- Deploy script (`DEPLOY_VAULT`, `EXISTING_LOG`, chain 177 or 133) and scripts for ABI export, Blockscout verify, and the refusal transaction.
 - Repo layout: `contracts/`, `keeper/`, `model/`, `web/`, `abi/`, `deployments/`, `evidence/`, `scripts/`, `docs/`.
 - `PredictionLog` and `AgentVault` sources from the build doc, with `IPool`, `IRouter` and `Twap`. Compiled with solc 0.8.24 (runtime sizes 6.1 KB and 11.2 KB).
 - Contract ABIs in `abi/`.
