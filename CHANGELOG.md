@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- Web redesign: landing with a three.js arc of live record cards (scroll moves back in time, click opens the tx), live block/UTC/next-cycle HUD, sign-in (browser wallet or no wallet), `/dashboard` with scoreboard, calls chart, latest calls with Resolve for due calls, vault state and abstain reasons; Verify, Agent and Model share the dashboard shell (framer-motion, anime.js, three) (#35).
 - Keeper TESTNET short-history mode: `MIN_HISTORY_MIN` (chain 133 only, at least 40) builds the TWAP grid over the pool's available history, caps `mins_since_pool_move` at that span, and tags logs `SHORT_HISTORY` and `commits.jsonl` rows `shortHistory`/`historyMin` (#34).
 - TESTNET pool on chain 133: mock tWHSK/tUSDT tokens, a 0.3% HSKSwap pool at 0.0804 with 240 observations and full-range liquidity (`contracts/script/Pool.s.sol`, `deployments/testnet.json`) (#33).
 - Testnet switch: `Deploy.s.sol` reads pool, router, WHSK and USDT from env (required on chain 133); keeper `CHAIN_ID` tags logs and `commits.jsonl` rows with `network`; web `NEXT_PUBLIC_CHAIN_ID` and `NEXT_PUBLIC_POOL_ADDRESS` with a TESTNET badge and "LIVE (TESTNET)" tags (#32).

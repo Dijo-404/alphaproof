@@ -1,25 +1,21 @@
 import type { ReactNode } from "react";
-import { NETWORK } from "@/lib/chain";
+import { Archivo, JetBrains_Mono } from "next/font/google";
 import "./style.css";
 
-export const metadata = { title: "AlphaProof", description: "Every call committed on HSK Chain before the market answers." };
+const sans = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--sans", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--mono", display: "swap" });
+
+export const metadata = {
+  title: "AlphaProof",
+  description: "An AI trading agent on HSKSwap that commits every call to HSK Chain before the market answers.",
+};
+
+export const viewport = { themeColor: "#0d1014" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>
-        <header>
-          <nav>
-            <a href="/" className="brand">AlphaProof</a>
-            {NETWORK === "TESTNET" && (
-              <strong style={{ background: "#b45309", color: "#fff", padding: "2px 8px", borderRadius: 4 }}>TESTNET</strong>
-            )}
-            <a href="/verify">Verify</a>
-            <a href="/agent">Agent</a>
-          </nav>
-        </header>
-        {children}
-      </body>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }
