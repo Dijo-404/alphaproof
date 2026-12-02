@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- Real-data model run: H 1800 and K 10 frozen at G1 (fallback), BACKTEST shows NO EDGE for UP and DOWN, so v0 (BASELINE) stays live; `model_v1.json`, hash, report and parity fixture committed.
 - Foundry `PredictionLogTest`: TWAP base tick, commit guards, UP/DOWN Brier (p = 7000), strict threshold, resolve errors, scoreboard, VOID, reveal, negative-tick rounding, renounce lock, and a 1,000-run Brier bound fuzz.
 - Mainnet fork tests in `contracts/test/Fork.t.sol` for the WHSK/USDT pool, a 2 USDT buy and close, and a SIMULATED commit/resolve. Skipped unless `FORK=1`.
 - Deploy script (`DEPLOY_VAULT`, `EXISTING_LOG`, chain 177 or 133) and scripts for ABI export, Blockscout verify, and the refusal transaction.

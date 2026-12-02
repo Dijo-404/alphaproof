@@ -87,7 +87,22 @@ The rule is checked per direction: a direction passes only if its pooled BSS on 
 
 ## Results
 
-`<filled by #19>`
+All numbers here are BACKTEST results from `model/report.json`, written by `python train.py --horizon 1800 --k 10`. The full tables are in `docs/BACKTEST.md`.
+
+| Item | Value |
+| --- | --- |
+| Horizon H, K | 1800 s, 10 ticks (G1 fallback, see `docs/decisions.md`) |
+| Data window (UTC) | pool 2026-11-29 16:59 to 2026-12-02 16:59; labelled rows 2026-11-29 22:59 to 2026-12-02 16:29 |
+| CEX candles | 876 |
+| Pool grid points | 865 (50 distinct TWAP ticks) |
+| Labelled rows | 787; 473 in the 5 test folds |
+| Base rates at H, K (BACKTEST) | 0.0279 UP, 0.0151 DOWN, n = 859 (`model/rates.py`) |
+| UP pooled BSS on covered rows (BACKTEST) | -13.5778, 90% interval [-19.8127, -7.2985], coverage 0.032 (15 of 473) |
+| DOWN pooled BSS on covered rows (BACKTEST) | -10.2229, 90% interval [-14.9430, -5.3298], coverage 0.066 (31 of 473) |
+| `model_v1.json` hash | `0x65a49ea59def677789feb26ff896e5490d2449359db5f45b29b512d2b21e987f` |
+| Switch rule | **NO EDGE shown** for UP and for DOWN. Both directions are exported with δ = 1 (always abstain). The keeper stays on v0 (BASELINE) |
+
+The events are rare: at H 1800 and K 10 only about 3% of windows end UP and 1.5% end DOWN, so climatology is hard to beat and a few confident wrong calls dominate the Brier score. In 3 of 5 folds per direction the inner split found no δ that beat climatology, so δ = 1 there.
 
 ## Limitations
 
