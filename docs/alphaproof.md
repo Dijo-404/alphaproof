@@ -1260,7 +1260,7 @@ If `observe` reverts with `OLD` (cardinality too small for 6.6 h back), drop the
 ### 7.5 Run it on the Azure VM (hsk-agent, <vm-ip>)
 
 ```bash
-ssh -i hsk-agent_key.pem azureuser@<vm-ip>
+ssh -i <your-key>.pem azureuser@<vm-ip>
 sudo npm i -g pm2
 git clone https://github.com/<team>/alphaproof && cd alphaproof/keeper
 npm ci && npm run build && npx vitest run

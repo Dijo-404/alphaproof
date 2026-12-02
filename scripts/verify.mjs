@@ -18,7 +18,10 @@ const FROM_RAW = flags.from ?? env.NEXT_PUBLIC_DEPLOY_BLOCK;
 const RPC = flags.rpc ?? env.HSK_MAINNET_RPC ?? env.HSK_RPC_UPSTREAM ?? "https://mainnet.hsk.xyz";
 const V0 = env.NEXT_PUBLIC_V0_HASH?.toLowerCase();
 const V1 = env.NEXT_PUBLIC_V1_HASH?.toLowerCase();
-const EXPLORER = "https://hashkey.blockscout.com";
+const NETS = {
+  133: { label: "TESTNET", explorer: "https://testnet-explorer.hskchain.net" },
+  177: { label: "LIVE", explorer: "https://hashkey.blockscout.com" },
+};
 const UA = "alphaproof-verify/1.0";
 const CHUNK = 4000n;
 const WINDOW = 600n;
@@ -71,6 +74,10 @@ function meanTick(delta) {
 }
 const model = (h) => (V0 && h === V0 ? "v0 BASELINE" : V1 && h === V1 ? "v1" : "not revealed");
 
+const chainId = Number(await rpc("eth_chainId"));
+const NET = NETS[chainId];
+if (!NET) throw new Error(`unsupported chain id ${chainId}, expected 133 or 177`);
+const { label: LABEL, explorer: EXPLORER } = NET;
 const latest = BigInt(await rpc("eth_blockNumber"));
 const logs = [];
 for (let from = FROM; from <= latest; from += CHUNK) {
@@ -154,8 +161,8 @@ const table = (head, body) => {
 };
 const mark = (ok) => (ok ? "ok" : "FAIL");
 
-console.log(`RPC ${RPC}\nPredictionLog ${LOG}, blocks ${FROM} to ${latest}, ${logs.length} events\n`);
-console.log("Totals (LIVE, on-chain)");
+console.log(`RPC ${RPC}, chain ${chainId} (${LABEL})\nPredictionLog ${LOG}, blocks ${FROM} to ${latest}, ${logs.length} events\n`);
+console.log(`Totals (${LABEL}, on-chain)`);
 table(
   ["field", "recomputed", "scoreboard()", "check"],
   Object.keys(board).map((k) => [k, mine[k], board[k], mark(mine[k] === board[k])]),
@@ -164,12 +171,12 @@ if (mine.resolved) {
   const rate = ((mine.hits / mine.resolved) * 100).toFixed(1);
   const mean = (mine.sumBrier1e8 / 1e8 / mine.resolved).toFixed(4);
   const clim = ((mine.hits * (mine.resolved - mine.hits)) / mine.resolved ** 2).toFixed(4);
-  console.log(`\nLIVE hit rate ${rate}%, mean Brier ${mean} over ${mine.resolved} (small sample, not evidence of skill)`);
-  console.log(`LIVE in-sample climatology Brier ${clim} (reference only)`);
+  console.log(`\n${LABEL} hit rate ${rate}%, mean Brier ${mean} over ${mine.resolved} (small sample, not evidence of skill)`);
+  console.log(`${LABEL} in-sample climatology Brier ${clim} (reference only)`);
 }
 if (orphans.length) console.log(`\nevents for unknown ids: ${orphans.join(", ")}`);
 
-console.log("\nPredictions (LIVE, on-chain)");
+console.log(`\nPredictions (${LABEL}, on-chain)`);
 table(
   ["id", "status", "dir", "pBps", "K", "base", "end", "outcome", "recomputed", "brier1e8", "recomputed", "check", "deep", "model", "commit tx"],
   list.map((r) => [
