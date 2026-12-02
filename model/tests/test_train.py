@@ -59,3 +59,38 @@ def test_strong_signal_switches_to_v1():
     df = synth.make(signal=1.5)
     rep = train.summarize({d: train.walk_forward(df, H, d) for d in ("up", "down")})
     assert all(r["use_v1"] for r in rep.values())
+
+
+def test_failing_direction_always_abstains_in_export(tmp_path):
+    df = synth.make(signal=1.5)
+    df["y_down"] = synth.make(seed=1).y_down
+    rep = train.run(df, H, 10, tmp_path, tmp_path)
+    model = json.loads((tmp_path / "model_v1.json").read_text())
+    assert rep["directions"]["up"]["use_v1"] and not rep["directions"]["down"]["use_v1"]
+    assert not rep["use_v1"] and model["down"]["delta"] == 1.0
+    assert "The keeper stays on v0" in (tmp_path / "BACKTEST.md").read_text()
+
+
+def test_single_class_labels_still_report(tmp_path):
+    df = synth.make()
+    df["y_down"] = 0
+    rep = train.run(df, H, 10, tmp_path, tmp_path)
+    assert rep["directions"]["down"]["verdict"] == train.NO_EDGE
+    assert json.loads((tmp_path / "model_v1.json").read_text())["down"]["delta"] == 1.0
+
+
+def test_one_covered_row_does_not_switch():
+    n = 533
+    y, p, clim = np.zeros(n), np.full(n, 0.3), np.full(n, 0.3)
+    covered = np.zeros(n, bool)
+    covered[100], p[100], y[100] = True, 0.6, 1
+    bss, lo, _ = train.block_bootstrap_bss(p, clim, y, covered)
+    assert bss > 0 and lo <= 0
+    assert np.isnan(train.block_bootstrap_bss(np.array([]), np.array([]), np.array([]))[0])
+
+
+def test_blocks_follow_clock_hours_across_gaps():
+    ts = np.r_[np.arange(0, 1800, 300), np.arange(3600, 3600 + 8 * 450, 450)]
+    y = np.r_[np.ones(6), np.zeros(8)]
+    _, lo, hi = train.block_bootstrap_bss(np.full(14, 0.9), np.full(14, 0.5), y, ts=ts)
+    assert abs(hi - 0.96) < 1e-9 and abs(lo + 2.24) < 1e-9

@@ -62,22 +62,21 @@ def choose_delta(X: np.ndarray, y: np.ndarray, ts: np.ndarray, horizon: int) -> 
     return best
 
 
-def block_bootstrap_bss(p, clim, y, covered=None, block: int = BLOCK, n: int = 2000, seed: int = 0, level: float = 0.9):
+def block_bootstrap_bss(p, clim, y, covered=None, ts=None, block: int = BLOCK, n: int = 2000, seed: int = 0, level: float = 0.9):
     m = np.ones(len(y), bool) if covered is None else np.asarray(covered, bool)
     num, den = m * (p - y) ** 2, m * (clim - y) ** 2
-    est = 1 - num.sum() / den.sum() if den.sum() > 0 else float("nan")
-    starts = np.arange(0, len(y), block)
-    rng = np.random.default_rng(seed)
-    draws = []
-    for _ in range(n):
-        pick = np.concatenate([np.arange(s, min(s + block, len(y))) for s in rng.choice(starts, len(starts))])
-        d = den[pick].sum()
-        draws.append(1 - num[pick].sum() / d if d > 0 else np.nan)
-    draws = np.array(draws)
-    if np.isnan(est) or np.isnan(draws).all():
-        return est, float("nan"), float("nan")
+    if den.sum() <= 0:
+        return float("nan"), float("nan"), float("nan")
+    est = 1 - num.sum() / den.sum()
+    bid = np.arange(len(y)) // block if ts is None else np.unique(np.asarray(ts) // 3600, return_inverse=True)[1]
+    nb = int(bid.max()) + 1
+    N, D = np.bincount(bid, num, nb), np.bincount(bid, den, nb)
+    pick = np.random.default_rng(seed).integers(0, nb, (n, nb))
+    dn, nn = D[pick].sum(1), N[pick].sum(1)
+    # a resample with no covered rows shows no skill, so it counts as 0 rather than being dropped
+    draws = np.where(dn > 0, 1 - nn / np.where(dn > 0, dn, 1), 0.0)
     tail = (1 - level) / 2 * 100
-    return float(est), float(np.nanpercentile(draws, tail)), float(np.nanpercentile(draws, 100 - tail))
+    return float(est), float(np.percentile(draws, tail)), float(np.percentile(draws, 100 - tail))
 
 
 def walk_forward(df: pd.DataFrame, horizon: int, direction: str) -> dict:
@@ -85,7 +84,7 @@ def walk_forward(df: pd.DataFrame, horizon: int, direction: str) -> dict:
     X = df[FEATURES].to_numpy(float)
     y = df[f"y_{direction}"].to_numpy(int)
     bounds = np.linspace(int(FIRST * len(y)), len(y), FOLDS + 1).astype(int)
-    folds, p_all, c_all, y_all, m_all = [], [], [], [], []
+    folds, p_all, c_all, y_all, m_all, t_all = [], [], [], [], [], []
     for a, b in zip(bounds[:-1], bounds[1:]):
         tr = purged_train_idx(ts, a, horizon)
         base = float(y[tr].mean())
@@ -104,9 +103,9 @@ def walk_forward(df: pd.DataFrame, horizon: int, direction: str) -> dict:
             "brier_clim": brier(clim, yt),
             "brier_half": brier(np.full(b - a, 0.5), yt),
         })
-        p_all.append(p), c_all.append(clim), y_all.append(yt), m_all.append(covered)
+        p_all.append(p), c_all.append(clim), y_all.append(yt), m_all.append(covered), t_all.append(ts[a:b])
     cat = np.concatenate
-    return {"folds": folds, "p": cat(p_all), "clim": cat(c_all), "y": cat(y_all), "covered": cat(m_all)}
+    return {"folds": folds, "p": cat(p_all), "clim": cat(c_all), "y": cat(y_all), "covered": cat(m_all), "ts": cat(t_all)}
 
 
 def num(x):
@@ -126,13 +125,13 @@ def reliability(p: np.ndarray, y: np.ndarray, bins: int = 10) -> list[dict]:
 def summarize(wf: dict[str, dict]) -> dict:
     out = {}
     for direction, r in wf.items():
-        bss, lo, hi = block_bootstrap_bss(r["p"], r["clim"], r["y"], r["covered"])
+        bss, lo, hi = block_bootstrap_bss(r["p"], r["clim"], r["y"], r["covered"], r["ts"])
         use = bool(bss > 0 and lo > 0)
         out[direction] = {
             "folds": [{k: num(v) if isinstance(v, float) else v for k, v in f.items()} for f in r["folds"]],
             "bss": num(bss),
             "ci90": [num(lo), num(hi)],
-            "coverage": float(r["covered"].mean()),
+            "coverage": num(r["covered"].mean()) if len(r["y"]) else None,
             "covered_rows": int(r["covered"].sum()),
             "test_rows": int(len(r["y"])),
             "reliability": reliability(r["p"], r["y"]),
@@ -142,8 +141,13 @@ def summarize(wf: dict[str, dict]) -> dict:
     return out
 
 
-def params(df: pd.DataFrame, horizon: int, direction: str) -> dict:
+def params(df: pd.DataFrame, horizon: int, direction: str, use_v1: bool = True) -> dict:
     ts, X, y = df.ts.to_numpy(np.int64), df[FEATURES].to_numpy(float), df[f"y_{direction}"].to_numpy(int)
+    if len(np.unique(y)) < 2:
+        b = float(np.clip(y.mean(), 1e-6, 1 - 1e-6))
+        z = [0.0] * len(FEATURES)
+        return {"mean": X.mean(0).tolist(), "scale": [1.0] * len(FEATURES), "coef": z,
+                "intercept": math.log(b / (1 - b)), "base_rate": float(y.mean()), "delta": 1.0}
     pipe = fit(X, y)
     scaler, clf = pipe[0], pipe[1]
     return {
@@ -152,7 +156,7 @@ def params(df: pd.DataFrame, horizon: int, direction: str) -> dict:
         "coef": clf.coef_[0].tolist(),
         "intercept": float(clf.intercept_[0]),
         "base_rate": float(y.mean()),
-        "delta": choose_delta(X, y, ts, horizon),
+        "delta": choose_delta(X, y, ts, horizon) if use_v1 else 1.0,
     }
 
 
@@ -187,6 +191,8 @@ def utc(ts: int) -> str:
 
 
 def render(report: dict) -> str:
+    overall = ("both directions pass; the keeper may use v1." if report["use_v1"]
+               else f"**{NO_EDGE}** in at least one direction. The keeper stays on v0 (BASELINE).")
     lines = [
         "# BACKTEST",
         "",
@@ -196,12 +202,15 @@ def render(report: dict) -> str:
         "",
         f"Model hash: `{report['model_hash']}`",
         "",
-        "Switch rule: v1 is used for a direction only if the pooled Brier skill score (BSS) on covered rows is above 0 "
-        "and the lower end of its 90% block-bootstrap interval (1-hour blocks) is above 0. Otherwise the keeper stays on v0 (BASELINE).",
+        "Switch rule: a direction passes only if the pooled Brier skill score (BSS) on covered rows is above 0 "
+        "and the lower end of its 90% block-bootstrap interval (1-hour blocks) is above 0. The keeper uses v1 only if "
+        "both directions pass; otherwise it stays on v0 (BASELINE). In `model_v1.json` a direction that fails has δ = 1, so it always abstains.",
+        "",
+        f"Overall verdict: {overall}",
     ]
     for direction, r in report["directions"].items():
         name = direction.upper()
-        verdict = f"v1 is used for {name}." if r["use_v1"] else f"**{NO_EDGE}** for {name}. The keeper stays on v0 (BASELINE)."
+        verdict = f"{name} passes the switch rule." if r["use_v1"] else f"**{NO_EDGE}** for {name}."
         lines += [
             "",
             f"## {name}",
@@ -238,8 +247,9 @@ def render(report: dict) -> str:
 
 def run(df: pd.DataFrame, horizon: int, k: int, out: Path, docs: Path) -> dict:
     df = df.dropna(subset=["y_up", "y_down"]).sort_values("ts").reset_index(drop=True)
+    directions = summarize({d: walk_forward(df, horizon, d) for d in ("up", "down")})
     model = {"features": FEATURES, "horizon": horizon, "k": k}
-    model.update({d: params(df, horizon, d) for d in ("up", "down")})
+    model.update({d: params(df, horizon, d, directions[d]["use_v1"]) for d in ("up", "down")})
     sample = df.iloc[np.linspace(0, len(df) - 1, 3).astype(int)]
     report = {
         "label": "BACKTEST",
@@ -249,7 +259,8 @@ def run(df: pd.DataFrame, horizon: int, k: int, out: Path, docs: Path) -> dict:
         "from_ts": int(df.ts.iloc[0]),
         "to_ts": int(df.ts.iloc[-1]),
         "model_hash": export(model, out, sample),
-        "directions": summarize({d: walk_forward(df, horizon, d) for d in ("up", "down")}),
+        "use_v1": all(r["use_v1"] for r in directions.values()),
+        "directions": directions,
     }
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     docs.mkdir(parents=True, exist_ok=True)
@@ -268,4 +279,4 @@ if __name__ == "__main__":
     frame = features.build(pd.read_csv(data / "cex_5m.csv"), pd.read_csv(data / "pool_grid.csv"), a.horizon, a.k)
     rep = run(frame, a.horizon, a.k, ROOT, ROOT.parent / "docs")
     for d, r in rep["directions"].items():
-        print(f"{d}: BSS {fmt(r['bss'])} [{fmt(r['ci90'][0])}, {fmt(r['ci90'][1])}] coverage {fmt(r['coverage'], 3)} -> {r['verdict']}")
+        print(f"BACKTEST {d}: BSS {fmt(r['bss'])} [{fmt(r['ci90'][0])}, {fmt(r['ci90'][1])}] coverage {fmt(r['coverage'], 3)} -> {r['verdict']}")
