@@ -43,7 +43,7 @@ function Reliability({ name, d }: { name: string; d: Direction }) {
         <text x={10} y={m + s / 2} textAnchor="middle" fill={axis} fontSize={11} transform={`rotate(-90 10 ${m + s / 2})`}>observed rate</text>
       </svg>
       <figcaption className="note">
-        {name} reliability <Backtest />. Dots on the dashed line are calibrated. Dot area grows with the rows in the bin.
+        {name} reliability on all {d.test_rows} test rows, covered or not <Backtest />. Dots on the dashed line are calibrated. Dot area grows with the rows in the bin.
       </figcaption>
     </figure>
   );
@@ -104,7 +104,7 @@ export default function Model() {
           horizon {report.horizon / 60} min, K = {report.k} ticks. <Backtest />
         </p>
         <p className="note">
-          Model hash <code>{report.model_hash}</code>. About 3 days of data on a thin pool. Not evidence of skill.
+          Model hash <code>{report.model_hash}</code>. {((report.to_ts - report.from_ts) / 86400).toFixed(1)} days of data on a thin pool. Not evidence of skill.
         </p>
       </section>
 
