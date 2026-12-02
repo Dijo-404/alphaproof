@@ -12,6 +12,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Test mocks: `MockToken`, `MockPool` (tick history, `OLD` revert), `MockRouter` (price, impact, tick move).
 - Keeper scaffold with shared types and stubs for `features.ts` and `model.ts`.
 - Web scaffold (Next.js 14) with `lib/chain.ts`.
+- Web `/verify` page: recomputes outcomes, Brier and the pool TWAP (last 10) from chain events and compares them with `scoreboard()`.
 - Model `common.py` with label and rounding tests.
 - Model `rates.py`: UP/DOWN base-rate table for K in {5, 10, 20, 30} and H in {1800, 7200}, saved to `data/rates.csv`, with `pick` for K and H.
 - Model `features.py` feature builder with no-lookahead, contract label and since-cap tests.
