@@ -738,6 +738,11 @@ figure svg {
 }
 
 @media (max-width: 640px) {
+  .stats dt {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
   .chart-box {
     height: 240px;
   }
@@ -1042,14 +1047,6 @@ figure svg {
 
 .verify .vtable tr.deeprow td:first-child {
   box-shadow: inset 2px 0 0 var(--brass);
-}
-
-.verify .dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--t3);
 }
 
 .agent-grid {

@@ -129,17 +129,7 @@ export default function Verify() {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [runs, setRuns] = useState(0);
-
-  if (!LOG)
-    return (
-      <div className="page">
-        <div className="page-head">
-          <h1>Verify</h1>
-          <Tag label="NOT LIVE YET" />
-        </div>
-        <p className="empty">The PredictionLog address is not set, so there is nothing on chain to recompute yet.</p>
-      </div>
-    );
+  const auto = useRef(false);
 
   const go = async () => {
     setBusy(true);
@@ -153,6 +143,23 @@ export default function Verify() {
     }
     setBusy(false);
   };
+
+  useEffect(() => {
+    if (auto.current || !LOG) return;
+    auto.current = true;
+    if (new URLSearchParams(window.location.search).get("auto") === "1") go();
+  }, []);
+
+  if (!LOG)
+    return (
+      <div className="page">
+        <div className="page-head">
+          <h1>Verify</h1>
+          <Tag label="NOT LIVE YET" />
+        </div>
+        <p className="empty">The PredictionLog address is not set, so there is nothing on chain to recompute yet.</p>
+      </div>
+    );
 
   const ran = busy || report || error;
 
@@ -229,7 +236,9 @@ export default function Verify() {
                       <th scope="row">Mean Brier</th>
                       <td className="n mine">{mean(report.mine)}</td>
                       <td className="n">{mean(report.board)}</td>
-                      <td></td>
+                      <td className="c">
+                        <Glyph ok={mean(report.mine) === mean(report.board)} />
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -250,8 +259,9 @@ export default function Verify() {
                   <dt>Mean Brier</dt>
                   <dd>
                     <span className="num">
-                      {mean(report.mine)} / {mean(report.board)}
+                      {mean(report.mine)} {mean(report.mine) === mean(report.board) ? "=" : "≠"} {mean(report.board)}
                     </span>
+                    <Glyph ok={mean(report.mine) === mean(report.board)} />
                   </dd>
                 </div>
               </dl>
@@ -285,7 +295,7 @@ export default function Verify() {
                     {report.rows.map((r) => (
                       <tr key={r.id.toString()} className={r.deep === "pass" || r.deep === "fail" ? "deeprow" : undefined}>
                         <td className="n">{r.id.toString()}</td>
-                        <td>{r.model === "not revealed" ? <span className="dot" role="img" aria-label="not revealed" title="not revealed" /> : r.model}</td>
+                        <td>{r.model === "not revealed" ? <span className="muted">unrevealed</span> : r.model}</td>
                         <td>{r.dir === 0 ? "UP" : "DOWN"}</td>
                         <td className="n">{r.pBps}</td>
                         <td className="n">{r.k}</td>

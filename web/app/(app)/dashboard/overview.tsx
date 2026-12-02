@@ -248,17 +248,13 @@ function Latest({ f, reasons, now, wallet }: { f: Feed; reasons: Reasons; now: n
 
 function Brier({ b, mean }: { b: NonNullable<Feed["board"]>; mean: number | null }) {
   if (mean === null) return <p>No resolved calls yet</p>;
-  if (b.resolved < 30)
-    return (
-      <p>
-        Base rate {b.hits} of {b.resolved} resolved; comparison not meaningful yet
-      </p>
-    );
+  const base = `Base rate ${b.hits} of ${b.resolved} resolved`;
+  if (b.resolved < 30) return <p>{base}; comparison not meaningful yet</p>;
   const clim = (b.hits * (b.resolved - b.hits)) / b.resolved ** 2;
   const d = mean - clim;
   return (
     <p>
-      Climatology <span className="num">{clim.toFixed(4)}</span> <Tag label="BASELINE" />{" "}
+      {base}. Climatology <span className="num">{clim.toFixed(4)}</span> <Tag label="BASELINE" />{" "}
       <span className={`delta ${d < 0 ? "delta-good" : "delta-bad"}`}>
         {d < 0 ? "−" : "+"}
         {Math.abs(d).toFixed(4)}
