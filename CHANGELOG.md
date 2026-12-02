@@ -13,5 +13,6 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Keeper scaffold with shared types and stubs for `features.ts` and `model.ts`.
 - Web scaffold (Next.js 14) with `lib/chain.ts`.
 - Model `common.py` with label and rounding tests.
+- Model `rates.py`: UP/DOWN base-rate table for K in {5, 10, 20, 30} and H in {1800, 7200}, saved to `data/rates.csv`, with `pick` for K and H.
 - CI for contracts, keeper, web, model and a secret scan.
 - README, AGENTS.md task protocol, MIT license, `.gitignore`, `.editorconfig`, `.env.example` files.
