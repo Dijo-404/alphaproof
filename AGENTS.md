@@ -26,6 +26,7 @@ Source of truth for scope and specs: [docs/alphaproof.md](docs/alphaproof.md). E
   ```
 - Never force-push. Never push a commit that breaks the build of another folder.
 - Commit message format: `area: what changed (#N)`, for example `model: add purged folds (#8)`.
+- Add one line for your change under `## [Unreleased]` in `CHANGELOG.md`, in the matching `Added`, `Changed` or `Fixed` section. If the rebase conflicts there, keep both lines.
 - When every "Done when" check passes locally, push a final commit with `Closes #N` in the message, then remove the `claimed` label.
 
 ## Code rules

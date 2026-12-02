@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Repo layout: `contracts/`, `keeper/`, `model/`, `web/`, `abi/`, `deployments/`, `evidence/`, `scripts/`, `docs/`.
+- `PredictionLog` and `AgentVault` sources from the build doc, with `IPool`, `IRouter` and `Twap`. Compiled with solc 0.8.24 (runtime sizes 6.1 KB and 11.2 KB).
+- Contract ABIs in `abi/`.
+- Test mocks: `MockToken`, `MockPool` (tick history, `OLD` revert), `MockRouter` (price, impact, tick move).
+- Keeper scaffold with shared types and stubs for `features.ts` and `model.ts`.
+- Web scaffold (Next.js 14) with `lib/chain.ts`.
+- Model `common.py` with label and rounding tests.
+- CI for contracts, keeper, web, model and a secret scan.
+- README, AGENTS.md task protocol, MIT license, `.gitignore`, `.editorconfig`, `.env.example` files.
