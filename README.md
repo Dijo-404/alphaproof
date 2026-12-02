@@ -2,7 +2,7 @@
 
 An AI trading agent on HSKSwap that commits every prediction, and every abstention, on HSK Chain before the outcome. The contract scores each call from the pool's own TWAP, and the agent can only trade through a vault it cannot bypass.
 
-We claim a verifiable record, not alpha.
+We claim a verifiable record, not trading returns.
 
 Built for HSK Chain Seoul, Track 1 (AI Agent Trading).
 
@@ -17,6 +17,29 @@ Built for HSK Chain Seoul, Track 1 (AI Agent Trading).
 | `/verify` and `/agent` | NOT LIVE YET |
 
 Every number we publish carries one of these labels: LIVE, BACKTEST, BASELINE, SIMULATED, NOT LIVE YET.
+
+## Links
+
+Anything in `<angle brackets>` is not deployed yet.
+
+| What | Where |
+| --- | --- |
+| Judge guide (5 minutes) | [docs/JUDGE.md](docs/JUDGE.md) |
+| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Evidence table | [docs/PROOF.md](docs/PROOF.md) |
+| Threat model | [docs/THREAT.md](docs/THREAT.md) |
+| Model card | [docs/model-card.md](docs/model-card.md) |
+| Frozen parameters | [docs/decisions.md](docs/decisions.md) |
+| AI usage | [docs/AI_USAGE.md](docs/AI_USAGE.md) |
+| Roadmap (NOT LIVE YET items) | [docs/ROADMAP.md](docs/ROADMAP.md) |
+| Build doc | [docs/alphaproof.md](docs/alphaproof.md) |
+| Site | `<vercel-url>` |
+| `/verify` | `<vercel-url>/verify` |
+| `/agent` | `<vercel-url>/agent` |
+| `PredictionLog` on Blockscout | `https://hashkey.blockscout.com/address/<log-address>` |
+| `AgentVault` on Blockscout | `https://hashkey.blockscout.com/address/<vault-address>` |
+| Demo video | `<video-url>` |
+| DoraHacks BUIDL | `<buidl-url>` |
 
 ## How it works
 
@@ -56,9 +79,24 @@ cd web && npm ci && npm run build && npm test
 | Item | Value |
 | --- | --- |
 | Network | HashKey Chain mainnet, chain id 177, `https://mainnet.hsk.xyz` |
-| Explorer | `https://hashkey.blockscout.com` |
-| Pool WHSK/USDT 0.3% | `0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC` |
-| SwapRouter02 | `0x2c16f75b95Cf1390c328aB70e2CEE7f4b80bD8F3` |
+| Explorer | [hashkey.blockscout.com](https://hashkey.blockscout.com) |
+| Pool WHSK/USDT 0.3% | [`0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC`](https://hashkey.blockscout.com/address/0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC) |
+| SwapRouter02 | [`0x2c16f75b95Cf1390c328aB70e2CEE7f4b80bD8F3`](https://hashkey.blockscout.com/address/0x2c16f75b95Cf1390c328aB70e2CEE7f4b80bD8F3) |
+| `PredictionLog` | `<log-address>` |
+| `AgentVault` | `<vault-address>` |
+| Deploy block | `<deploy-block>` |
+
+## Team
+
+| Name | Role |
+| --- | --- |
+| Gokul | Contracts, deploy, keeper |
+| Dijo | Model, data, backtest |
+| Divesh | Web, docs, video, submission |
+
+## Credits
+
+[OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts), [Foundry](https://github.com/foundry-rs/foundry), [viem](https://viem.sh), [Next.js](https://nextjs.org), [scikit-learn](https://scikit-learn.org), and HSKSwap, a Uniswap V3 fork on HashKey Chain.
 
 ## Contributing
 
@@ -66,7 +104,7 @@ Work is split into GitHub issues that can run in parallel. Read [AGENTS.md](AGEN
 
 ## Safety
 
-The keeper holds a burner key with capped permissions and cannot withdraw vault funds. Never commit keys or `.env` files. Nothing here is financial advice, and no part of this project claims profit.
+The keeper holds a burner key with capped permissions and cannot withdraw vault funds. Never commit keys or `.env` files. Nothing here is financial advice, and no part of this project makes a claim about returns.
 
 ## License
 

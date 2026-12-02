@@ -24,3 +24,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - `docs/PROOF.md`, `docs/decisions.md` and `docs/model-card.md` templates with `<placeholders>` and suggested vault params.
 - `docs/THREAT.md` (9 threats with mitigation and residual risk), `docs/AI_USAGE.md` and `docs/ROADMAP.md` (every item NOT LIVE YET).
 - Web: read-only RPC proxy at `/api/rpc` (6 read methods, max 20 per batch, 403/502 JSON) and landing page with labelled scoreboard, steps, models and contract links.
+- Judge docs: `docs/JUDGE.md` 5-minute path, `docs/ARCHITECTURE.md` diagram, event rule, vault gates and trust model; README links, team and credits.
