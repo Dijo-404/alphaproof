@@ -39,6 +39,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Docs say the operator picks v1 with `MODEL=v1` only when `use_v1` is true; the keeper does not read `report.json` (#31).
 - Keeper exits at startup with a clear error when `MODEL=v1` and `model_v1.json` `horizon` or `k` differ from `HORIZON` or `K_TICKS`; v0 skips the check (#29).
 - Docs: the `buy 50 usdt` refusal demo reverts with `OverTradeCap` (`OverHardLimit` is `setParams` only), and the switch rule is checked per direction with a failing direction exported at δ = 1 and `use_v1` in `model/report.json`, as in `model/train.py` (#31).
 - Parity fixture now covers the 360-minute cap after a real pool move, `python parity.py --check` fails when `fixtures/features.json` is stale, and the v1 parity test requires at least one row (#18).
