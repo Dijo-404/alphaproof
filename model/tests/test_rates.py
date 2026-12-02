@@ -1,11 +1,7 @@
-import sys
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rates import pick, table
+from rates import pick, run, table
 
 
 def grid(step_std: float, n: int = 2000, seed: int = 0) -> pd.DataFrame:
@@ -47,3 +43,11 @@ def test_pick_fallback_when_flat():
 def test_pick_needs_30_events():
     t = table(grid(4.0, n=60))
     assert pick(t) == (1800, 10, True)
+
+
+def test_run_prints_and_saves(tmp_path, capsys):
+    src, out = tmp_path / "pool_grid.csv", tmp_path / "rates.csv"
+    grid(4.0).to_csv(src, index=False)
+    assert run(src, out) == (1800, 5, False)
+    assert "BACKTEST" in capsys.readouterr().out
+    assert list(pd.read_csv(out).columns) == ["horizon", "k", "n", "up_rate", "down_rate", "up_events", "down_events"]

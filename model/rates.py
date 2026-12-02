@@ -48,10 +48,15 @@ def pick(t: pd.DataFrame) -> tuple[int, int, bool]:
     return 1800, 10, True
 
 
-if __name__ == "__main__":
-    t = table(pd.read_csv(DATA / "pool_grid.csv"))
+def run(src: Path = DATA / "pool_grid.csv", out: Path = DATA / "rates.csv") -> tuple[int, int, bool]:
+    t = table(pd.read_csv(src))
     print("BACKTEST base rates")
     print(t.to_string(index=False))
-    t.to_csv(DATA / "rates.csv", index=False)
+    t.to_csv(out, index=False)
     h, k, fallback = pick(t)
     print(f"pick: horizon={h} k={k}" + (" fallback, no K meets the rule" if fallback else ""))
+    return h, k, fallback
+
+
+if __name__ == "__main__":
+    run()
