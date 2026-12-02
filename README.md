@@ -33,9 +33,9 @@ Anything in `<angle brackets>` is not deployed yet.
 | AI usage | [docs/AI_USAGE.md](docs/AI_USAGE.md) |
 | Roadmap (NOT LIVE YET items) | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Build doc | [docs/alphaproof.md](docs/alphaproof.md) |
-| Site | `<vercel-url>` |
-| `/verify` | `<vercel-url>/verify` |
-| `/agent` | `<vercel-url>/agent` |
+| Site (TESTNET) | [alphaproof.vercel.app](https://alphaproof.vercel.app) |
+| `/verify` | [alphaproof.vercel.app/verify](https://alphaproof.vercel.app/verify) |
+| `/agent` | [alphaproof.vercel.app/agent](https://alphaproof.vercel.app/agent) |
 | `PredictionLog` on Blockscout | `https://hashkey.blockscout.com/address/<log-address>` |
 | `AgentVault` on Blockscout | `https://hashkey.blockscout.com/address/<vault-address>` |
 | Demo video | `<video-url>` |
