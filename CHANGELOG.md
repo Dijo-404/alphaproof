@@ -47,6 +47,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Changed
 
 - Web `/login`: split layout with a 3D access-record card that previews the chosen mode, brass primary option, guest first with a "Get a wallet" link when no browser wallet is found, reserved wallet status line, pending state on both options, back link, block/UTC HUD and trust list (#35).
+- Web shell: dashboard has no sideways scroll at 390px, a pixel chart with fitted ticks and an abstention lane, counters that never show interim values, a sample-size note instead of "vs 0.0000", a brass "Verify these numbers" action, an All/Calls/Abstentions filter, a loading skeleton, and a sidebar with a block/UTC HUD, brass active rule, scrim drawer with Escape, and route fades that respect reduced motion (#35).
 
 ### Fixed
 
