@@ -23,10 +23,10 @@ function address(name: string, required: boolean): Address | undefined {
   return v;
 }
 
-function int(name: string, fallback: number): number {
+function int(name: string, fallback: number, min: number, max: number): number {
   const v = env[name]?.trim();
   const n = v ? Number(v) : fallback;
-  if (!Number.isInteger(n) || n <= 0) throw new Error(`bad integer in ${name}`);
+  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`bad ${name}: need an integer in ${min}..${max}`);
   return n;
 }
 
@@ -43,10 +43,17 @@ export const cfg = {
   vault: address("VAULT_ADDRESS", false),
   pool: address("POOL_ADDRESS", false) ?? ("0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC" as Address),
   model: model as "v0" | "v1",
-  horizon: int("HORIZON", 1800),
-  k: int("K_TICKS", 10),
+  horizon: int("HORIZON", 1800, 900, 86_400),
+  k: int("K_TICKS", 10, 1, 65_535),
   dryRun: env.DRY_RUN?.trim() === "1",
 };
+
+if (cfg.model === "v1") {
+  const m = JSON.parse(readFileSync(new URL("../../model/model_v1.json", import.meta.url), "utf8"));
+  if (m.horizon !== cfg.horizon || m.k !== cfg.k) {
+    throw new Error(`model_v1.json horizon ${m.horizon} k ${m.k} differ from HORIZON ${cfg.horizon} K_TICKS ${cfg.k}`);
+  }
+}
 
 const key = env.KEEPER_PRIVATE_KEY?.trim();
 if (!key && !cfg.dryRun) throw new Error("missing KEEPER_PRIVATE_KEY");

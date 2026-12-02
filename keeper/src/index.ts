@@ -20,6 +20,7 @@ import type { Features } from "./types.js";
 const evidence = new URL("../../evidence/", import.meta.url);
 const RESOLVE_GRACE = 15n;
 let cursor = 0n;
+let queue: Promise<unknown> = Promise.resolve();
 
 function log(msg: string) {
   const line = `${new Date().toISOString()} ${msg}`;
@@ -40,13 +41,32 @@ function errorName(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-async function send(address: Address, abi: Abi, functionName: string, args: unknown[]): Promise<TransactionReceipt | undefined> {
+function send(
+  address: Address,
+  abi: Abi,
+  functionName: string,
+  args: unknown[],
+  onHash?: (tx: Hex) => void,
+): Promise<TransactionReceipt | undefined> {
+  const run = queue.then(() => sendNow(address, abi, functionName, args, onHash));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+async function sendNow(
+  address: Address,
+  abi: Abi,
+  functionName: string,
+  args: unknown[],
+  onHash?: (tx: Hex) => void,
+): Promise<TransactionReceipt | undefined> {
   if (cfg.dryRun || !wallet || !account) {
     log(`dry ${functionName}(${args.map(String).join(", ")})`);
     return undefined;
   }
   const { request } = await pub.simulateContract({ account, address, abi, functionName, args });
   const hash = await wallet.writeContract(request);
+  onHash?.(hash);
   const receipt = await pub.waitForTransactionReceipt({ hash });
   log(`${functionName} tx ${hash} status ${receipt.status} gasUsed ${receipt.gasUsed}`);
   if (receipt.status !== "success") throw new Error(`${functionName} reverted in ${hash}`);
@@ -65,8 +85,10 @@ async function features(): Promise<Features | null> {
 
 async function postRef() {
   if (!cfg.vault) return;
-  const [c] = (await cexCandles("1m", 1)).slice(-1);
-  await send(cfg.vault, vaultAbi, "postRef", [BigInt(Math.round(c.close * 1e6)), BigInt(Math.floor(c.openMs / 1000))]);
+  const [candles, block] = await Promise.all([cexCandles("1m", 1), pub.getBlock()]);
+  const c = candles[candles.length - 1];
+  const ts = BigInt(Math.floor(c.openMs / 1000));
+  await send(cfg.vault, vaultAbi, "postRef", [BigInt(Math.round(c.close * 1e6)), ts < block.timestamp ? ts : block.timestamp]);
 }
 
 async function buy(id: bigint) {
@@ -105,30 +127,35 @@ async function cycle() {
     const nonce = bytesToBigInt(randomBytes(32));
     const ph = predHash(model.hash, fh, d.pBps, cfg.horizon, DIR[d.dir], cfg.k, nonce);
     log(`commit ${d.dir} pBps ${d.pBps} predHash ${ph}`);
-    const receipt = await send(cfg.log, logAbi, "commit", [ph, d.pBps, cfg.horizon, DIR[d.dir], cfg.k]);
-    if (!receipt) continue;
-    const [ev] = parseEventLogs({ abi: logAbi, logs: receipt.logs, eventName: "PredictionCommitted" }) as unknown as {
-      args: { id: bigint };
-    }[];
-    record({
-      id: ev.args.id.toString(),
-      tx: receipt.transactionHash,
-      modelHash: model.hash,
-      featuresHash: fh,
-      features: f,
-      nonce: nonce.toString(),
-    });
-    if (d.dir === "up") await buy(ev.args.id).catch((e) => log(`buy error: ${errorName(e)}`));
+    const material = { modelHash: model.hash, featuresHash: fh, features: f, nonce: nonce.toString() };
+    const args = [ph, d.pBps, cfg.horizon, DIR[d.dir], cfg.k];
+    const receipt = await send(cfg.log, logAbi, "commit", args, (tx) => record({ id: null, tx, ...material }));
+    let id: bigint;
+    if (receipt) {
+      const [ev] = parseEventLogs({ abi: logAbi, logs: receipt.logs, eventName: "PredictionCommitted" }) as unknown as {
+        args: { id: bigint };
+      }[];
+      id = ev.args.id;
+      record({ id: id.toString(), tx: receipt.transactionHash, ...material });
+    } else {
+      if (!cfg.vault) continue;
+      id = (await pub.readContract({ address: cfg.log, abi: logAbi, functionName: "count" }).catch(() => 0n)) as bigint;
+    }
+    if (d.dir === "up") await buy(id).catch((e) => log(`buy error: ${errorName(e)}`));
   }
 }
 
 async function housekeeping() {
   const now = (await pub.getBlock()).timestamp;
   if (cfg.vault) {
-    const pos = (await pub.readContract({ address: cfg.vault, abi: vaultAbi, functionName: "position" })) as readonly unknown[];
-    if (pos[0] === true && now >= BigInt(pos[6] as number)) {
-      log(`closing position predId ${pos[1]}`);
-      await send(cfg.vault, vaultAbi, "close", [1]);
+    try {
+      const pos = (await pub.readContract({ address: cfg.vault, abi: vaultAbi, functionName: "position" })) as readonly unknown[];
+      if (pos[0] === true && now >= BigInt(pos[6] as number)) {
+        log(`closing position predId ${pos[1]}`);
+        await send(cfg.vault, vaultAbi, "close", [1]);
+      }
+    } catch (e) {
+      log(`close error: ${errorName(e)}`);
     }
   }
   const count = (await pub.readContract({ address: cfg.log, abi: logAbi, functionName: "count" })) as bigint;

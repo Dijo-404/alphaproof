@@ -30,6 +30,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Keeper sends one tx at a time, writes reveal material as soon as a commit tx is sent, keeps resolving when vault `close` fails, caps the `postRef` time at the block time, range-checks `HORIZON` and `K_TICKS` against the contract and `model_v1.json`, and prints `postRef` and `buy` in a dry run (#10).
 - `docs/THREAT.md`, `docs/ROADMAP.md`, `docs/AI_USAGE.md`: match the contract (exit sandwich risk, uncapped params, keeper self-commit, loss cap overshoot), label fact-check numbers, name `verify-public.mjs` (#15).
 - Model card task and switch rule match the contract and keeper, `model_v1.json` format spelled out; H and K freeze labelled BACKTEST, TESTNET label added, `setParams` changes allowed after deploy (#16).
 - Keeper `liveFeatures` returns null on stale candles, a grid not ending at `now`, grid gaps or non-finite values; `loadModel("v1")` rejects malformed sides (#9).
