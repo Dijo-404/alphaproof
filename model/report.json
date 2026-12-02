@@ -1,0 +1,238 @@
+{
+  "label": "BACKTEST",
+  "horizon": 1800,
+  "k": 10,
+  "rows": 787,
+  "from_ts": 1795993175,
+  "to_ts": 1796228975,
+  "model_hash": "0x65a49ea59def677789feb26ff896e5490d2449359db5f45b29b512d2b21e987f",
+  "use_v1": false,
+  "directions": {
+    "up": {
+      "folds": [
+        {
+          "train_rows": 308,
+          "test_rows": 94,
+          "test_from_ts": 1796087375,
+          "base_rate": 0.006493506493506494,
+          "delta": 1.0,
+          "coverage": 0.0,
+          "brier_model": 0.23376295183997922,
+          "brier_clim": 0.23104520514025903,
+          "brier_half": 0.25
+        },
+        {
+          "train_rows": 402,
+          "test_rows": 95,
+          "test_from_ts": 1796115575,
+          "base_rate": 0.05970149253731343,
+          "delta": 1.0,
+          "coverage": 0.0,
+          "brier_model": 4.159824171993228e-05,
+          "brier_clim": 0.0035642682111828917,
+          "brier_half": 0.25
+        },
+        {
+          "train_rows": 497,
+          "test_rows": 94,
+          "test_from_ts": 1796144075,
+          "base_rate": 0.0482897384305835,
+          "delta": 0.12,
+          "coverage": 0.0,
+          "brier_model": 5.5572949888355706e-05,
+          "brier_clim": 0.0023318988376941725,
+          "brier_half": 0.25
+        },
+        {
+          "train_rows": 591,
+          "test_rows": 95,
+          "test_from_ts": 1796172275,
+          "base_rate": 0.04060913705583756,
+          "delta": 0.05,
+          "coverage": 0.15789473684210525,
+          "brier_model": 0.005317815126167998,
+          "brier_clim": 0.0016491020124197997,
+          "brier_half": 0.25
+        },
+        {
+          "train_rows": 686,
+          "test_rows": 95,
+          "test_from_ts": 1796200775,
+          "base_rate": 0.03498542274052478,
+          "delta": 1.0,
+          "coverage": 0.0,
+          "brier_model": 1.5397474895426445e-05,
+          "brier_clim": 0.0012239798043332283,
+          "brier_half": 0.25
+        }
+      ],
+      "bss": -13.577812133702391,
+      "ci90": [
+        -19.812670707380015,
+        -7.298460480159811
+      ],
+      "coverage": 0.03171247357293869,
+      "covered_rows": 15,
+      "test_rows": 473,
+      "reliability": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "rows": 461,
+          "mean_p": 0.008941685283409363,
+          "observed": 0.04772234273318872
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "rows": 9,
+          "mean_p": 0.1340672690145335,
+          "observed": 0.0
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.30000000000000004,
+          "rows": 3,
+          "mean_p": 0.2317976387056997,
+          "observed": 0.0
+        }
+      ],
+      "use_v1": false,
+      "verdict": "NO EDGE shown"
+    },
+    "down": {
+      "folds": [
+        {
+          "train_rows": 308,
+          "test_rows": 94,
+          "test_from_ts": 1796087375,
+          "base_rate": 0.04220779220779221,
+          "delta": 1.0,
+          "coverage": 0.0,
+          "brier_model": 0.16406388189501014,
+          "brier_clim": 0.0017814977230561644,
+          "brier_half": 0.25
+        },
+        {
+          "train_rows": 402,
+          "test_rows": 95,
+          "test_from_ts": 1796115575,
+          "base_rate": 0.03233830845771144,
+          "delta": 1.0,
+          "coverage": 0.0,
+          "brier_model": 8.895969858962852e-06,
+          "brier_clim": 0.001045766193906091,
+          "brier_half": 0.25
+        },
+        {
+          "train_rows": 497,
+          "test_rows": 94,
+          "test_from_ts": 1796144075,
+          "base_rate": 0.026156941649899398,
+          "delta": 1.0,
+          "coverage": 0.0,
+          "brier_model": 0.0014466358263539112,
+          "brier_clim": 0.000684185596476242,
+          "brier_half": 0.25
+        },
+        {
+          "train_rows": 591,
+          "test_rows": 95,
+          "test_from_ts": 1796172275,
+          "base_rate": 0.021996615905245348,
+          "delta": 0.02,
+          "coverage": 0.3263157894736842,
+          "brier_model": 0.0020347946541364632,
+          "brier_clim": 0.00048385111128289277,
+          "brier_half": 0.25
+        },
+        {
+          "train_rows": 686,
+          "test_rows": 95,
+          "test_from_ts": 1796200775,
+          "base_rate": 0.018950437317784258,
+          "delta": 1.0,
+          "coverage": 0.0,
+          "brier_model": 0.0034951178917353425,
+          "brier_clim": 0.0003591190745352703,
+          "brier_half": 0.25
+        }
+      ],
+      "bss": -10.22294295311325,
+      "ci90": [
+        -14.942953249316245,
+        -5.329807486215653
+      ],
+      "coverage": 0.06553911205073996,
+      "covered_rows": 31,
+      "test_rows": 473,
+      "reliability": [
+        {
+          "lo": 0.0,
+          "hi": 0.1,
+          "rows": 411,
+          "mean_p": 0.01834823664333108,
+          "observed": 0.0
+        },
+        {
+          "lo": 0.1,
+          "hi": 0.2,
+          "rows": 24,
+          "mean_p": 0.13434927369222516,
+          "observed": 0.0
+        },
+        {
+          "lo": 0.2,
+          "hi": 0.30000000000000004,
+          "rows": 12,
+          "mean_p": 0.24513307454429925,
+          "observed": 0.0
+        },
+        {
+          "lo": 0.30000000000000004,
+          "hi": 0.4,
+          "rows": 4,
+          "mean_p": 0.3493416215457378,
+          "observed": 0.0
+        },
+        {
+          "lo": 0.4,
+          "hi": 0.5,
+          "rows": 3,
+          "mean_p": 0.4497313157503487,
+          "observed": 0.0
+        },
+        {
+          "lo": 0.5,
+          "hi": 0.6000000000000001,
+          "rows": 4,
+          "mean_p": 0.5589631548346888,
+          "observed": 0.0
+        },
+        {
+          "lo": 0.7000000000000001,
+          "hi": 0.8,
+          "rows": 4,
+          "mean_p": 0.7320944287407021,
+          "observed": 0.0
+        },
+        {
+          "lo": 0.8,
+          "hi": 0.9,
+          "rows": 2,
+          "mean_p": 0.8274488447855498,
+          "observed": 0.0
+        },
+        {
+          "lo": 0.9,
+          "hi": 1.0,
+          "rows": 9,
+          "mean_p": 0.9821530584304996,
+          "observed": 0.0
+        }
+      ],
+      "use_v1": false,
+      "verdict": "NO EDGE shown"
+    }
+  }
+}
