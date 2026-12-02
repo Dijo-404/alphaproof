@@ -1,0 +1,89 @@
+{
+  "network": "TESTNET",
+  "chainId": 133,
+  "rpc": "https://testnet.hsk.xyz",
+  "explorer": "https://testnet-explorer.hskchain.net",
+  "hskswap": {
+    "factory": "0x2dC2c21D1049F786C535bF9d45F999dB5474f3A0",
+    "router": "0xa6914E66690c6794244B5f66a09eAEbf66254237",
+    "quoter": "0x73820d9eE5Bf1BfcD429580320FC7A374E8fa1cC",
+    "positions": "0x73dEc6bfa6751509b08480bd97f54b874E3b20e8"
+  },
+  "tokens": {
+    "tWHSK": "0x5949969B037F4B43CBEf8a3332A0AdaA4FB7E6ca",
+    "tUSDT": "0x5EBF34916108cB276c0276Bb9F0A339e6BFD5B41"
+  },
+  "pool": {
+    "address": "0xf394a032f37c87d3858Ac39Db9fe91F1272837C9",
+    "fee": 3000,
+    "initialPrice": "0.0804 tUSDT per tWHSK",
+    "observationCardinality": 240,
+    "block": 36522583
+  },
+  "owner": "0x45F6bdCf01Ab8c4A31172ACE70eb790ABF5c11D5",
+  "keeper": "0x5787C8bd6552f84364F2B1b7c826734D5754A4B9",
+  "poolSetupTxs": [
+    {
+      "type": "CREATE",
+      "fn": "MockToken",
+      "to": "0x5949969b037f4b43cbef8a3332a0adaa4fb7e6ca",
+      "hash": "0x2bc1b80a0e4811526f59f30d7438d0dfa659a70fde2d4a5f0b65324d534622a2"
+    },
+    {
+      "type": "CREATE",
+      "fn": "MockToken",
+      "to": "0x5ebf34916108cb276c0276bb9f0a339e6bfd5b41",
+      "hash": "0xe4b35271542c672183093b066ea28c90e86177ebea5ff07a63005fd4991edb7a"
+    },
+    {
+      "type": "CALL",
+      "fn": "createPool(address,address,uint24)",
+      "to": "0x2dc2c21d1049f786c535bf9d45f999db5474f3a0",
+      "hash": "0x8088f567439f4e8fae954231c80d23995e1fbe19cee98d671d42a24c185b928d"
+    },
+    {
+      "type": "CALL",
+      "fn": "initialize(uint160)",
+      "to": "0xf394a032f37c87d3858ac39db9fe91f1272837c9",
+      "hash": "0x5a3e2a165438a6d103ac6c2677221f71f9b4d658885917279bc800831cbfa170"
+    },
+    {
+      "type": "CALL",
+      "fn": "increaseObservationCardinalityNext(uint16)",
+      "to": "0xf394a032f37c87d3858ac39db9fe91f1272837c9",
+      "hash": "0xf78914699291905265e32bcbe33afa0579c5c25505a1b754c658eeed4eb7e453"
+    },
+    {
+      "type": "CALL",
+      "fn": "mint(address,uint256)",
+      "to": "0x5949969b037f4b43cbef8a3332a0adaa4fb7e6ca",
+      "hash": "0x3c3e7721bd5832511120ae95cab9a40847dd4884d14ce379b7f219d1ced6c2e1"
+    },
+    {
+      "type": "CALL",
+      "fn": "mint(address,uint256)",
+      "to": "0x5ebf34916108cb276c0276bb9f0a339e6bfd5b41",
+      "hash": "0xf2c9bb8572d6fdb1c049b5e9005a70d823f1523cb343be7c0852c608b514017e"
+    },
+    {
+      "type": "CALL",
+      "fn": "approve(address,uint256)",
+      "to": "0x5949969b037f4b43cbef8a3332a0adaa4fb7e6ca",
+      "hash": "0x0d2652842e6dd0cd5916a4c8381b0c723145dc807dad664a506fdbc8f8bb689b"
+    },
+    {
+      "type": "CALL",
+      "fn": "approve(address,uint256)",
+      "to": "0x5ebf34916108cb276c0276bb9f0a339e6bfd5b41",
+      "hash": "0xcae97b42a6fc61f5e92f29722696db112116789321d3e78cb2e4d2fe3bb85e59"
+    },
+    {
+      "type": "CALL",
+      "fn": "mint((address,address,uint24,int24,int24,uint256,uint256,uint256,uint256,address,uint256))",
+      "to": "0x73dec6bfa6751509b08480bd97f54b874e3b20e8",
+      "hash": "0x487067f755d8751cbd85068ad17535615e4620daad29c80d58246582ee293d84"
+    }
+  ],
+  "PredictionLog": null,
+  "AgentVault": null
+}
