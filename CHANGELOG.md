@@ -27,6 +27,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Judge docs: `docs/JUDGE.md` 5-minute path, `docs/ARCHITECTURE.md` diagram, event rule, vault gates and trust model; README links, team and credits.
 - Web `/agent` rule-based chat console: reads `scoreboard()`, latest prediction, vault params and position, and simulates buy, withdraw and pause from the keeper with plain-English refusals.
 - Keeper runtime: config, CEX and pool TWAP fetch, `featuresHash` and `predHash`, commit, resolve and `postRef` loops, evidence logs, pm2 config (#10).
+- Python/TypeScript parity: `model/parity.py` writes the SYNTHETIC `model/fixtures/features.json` (3 timestamps); `keeper/test/parity.test.ts` checks `liveFeatures` and, when `model_v1.json` and `fixtures/parity.json` exist, the v1 hash and p, all within 1e-9 (#18).
 
 ### Fixed
 
