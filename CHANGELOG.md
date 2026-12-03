@@ -67,6 +67,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Web landing: copy renders at once (loader caps at 1.2 s and gates only the 3D), floating pill topbar with one brass "Open the record", record cards read "UP > 10 TICKS" with P(MOVE > K), focus falloff and a brass frame on the front card, caption plus Older/Newer scrub and a keyboard list of records, stacked sticky How-it-works cards, mono limit grid, LIVE scoreboard strip, brass trust strip and a footer ticker; three.js now survives missing WebGL, disposes its context and renders on demand; global brass primary buttons, mono figures, thin scrollbar and `app/error.tsx` (#35).
 
 ### Fixed
+- Stale testnet status text in docs and web fixed after the 3 Dec audit (#47).
 - HSP seller order and buyer payment now match the live MCP schema: chain 133 USDC (eip3009) from `get_chain_config`, x402 `CartMandate` contents, `prepare_payment` protocol.
 - `scripts/pay.mjs` keeps piped answers (`(echo yes; echo yes) | node scripts/pay.mjs ...`) instead of dropping lines that arrive before the prompt.
 

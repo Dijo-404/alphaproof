@@ -27,7 +27,7 @@ const safety: [string, string, boolean][] = [
   ["Daily transaction and gas budgets", "KEEPER", true],
   ["Hash-chained audit log of every keeper send", "KEEPER", true],
   ["Spend cap, recipient allowlist, yes asked before sign and before submit", "HSP BUYER", NETWORK === "TESTNET"],
-  ["Rate limit on orders", "SELLER", false],
+  ["Rate limit on orders", "SELLER", NETWORK === "TESTNET"],
   ["Scraped news is sanitized and can only make the keeper hold back", "NEWS GATE", true],
 ];
 
@@ -195,7 +195,7 @@ export default async function Signals() {
             </tbody>
           </table>
         </div>
-        <p className="caption">On-chain rules hold even if the keeper key leaks. The keeper and news layers run on HSK testnet sends and the HSP buyer on a Base Sepolia payment; the order rate limit is NOT LIVE YET.</p>
+        <p className="caption">On-chain rules hold even if the keeper key leaks. The keeper and news layers run on HSK testnet sends and the HSP buyer on a Base Sepolia payment. The seller and its order rate limit run on our VM, but the seller is not public yet.</p>
       </section>
     </div>
   );

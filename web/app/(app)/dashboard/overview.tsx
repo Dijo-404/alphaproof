@@ -138,6 +138,8 @@ const FILTERS: [Filter, string][] = [
   ["abstains", "Abstentions"],
 ];
 
+const reveal = (c: Call) => (!c.model ? (c.status === "open" ? "–" : "not revealed") : c.model === "not revealed" ? "revealed" : `revealed, ${c.model}`);
+
 function Latest({ f, reasons, now, wallet }: { f: Feed; reasons: Reasons; now: number; wallet?: `0x${string}` }) {
   const [filter, setFilter] = useState<Filter>("all");
   const rows: Row[] = [
@@ -173,6 +175,9 @@ function Latest({ f, reasons, now, wallet }: { f: Feed; reasons: Reasons; now: n
                   Committed
                 </th>
                 <th scope="col">Result</th>
+                <th scope="col" className="opt">
+                  Reveal
+                </th>
                 <th scope="col" className="r opt">
                   Brier
                 </th>
@@ -198,6 +203,7 @@ function Latest({ f, reasons, now, wallet }: { f: Feed; reasons: Reasons; now: n
                     <td className="r num">{pct(r.c.pBps)}</td>
                     <td className="num opt">{hhmm(r.c.at)} UTC</td>
                     <td>{r.c.status === "open" ? <Resolve c={r.c} now={now} wallet={wallet} /> : <span className={`result result-${r.c.status}`}>{r.c.status}</span>}</td>
+                    <td className={r.c.model ? "opt" : "opt muted"}>{reveal(r.c)}</td>
                     <td className="r num opt">{r.c.brier === undefined ? "" : r.c.brier.toFixed(4)}</td>
                     <td className="opt">
                       <a href={`${EXPLORER}/tx/${r.c.tx}`} target="_blank" rel="noreferrer" className="mono">
@@ -222,6 +228,7 @@ function Latest({ f, reasons, now, wallet }: { f: Feed; reasons: Reasons; now: n
                     <td>
                       <span className="result result-abstain">abstained</span>
                     </td>
+                    <td className="opt muted">–</td>
                     <td className="opt" />
                     <td className="opt">
                       <a href={`${EXPLORER}/tx/${r.a.tx}`} target="_blank" rel="noreferrer" className="mono">

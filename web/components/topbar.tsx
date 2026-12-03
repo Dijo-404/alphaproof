@@ -10,6 +10,7 @@ const links = [
   ["#limits", "02", "Limits"],
   ["#check", "03", "Check it"],
   ["/model", "04", "Model"],
+  ["/signals", "05", "Signals"],
 ] as const;
 
 export function Topbar({ testnet }: { testnet: boolean }) {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EXPLORER, hsk, KEEPER, LOG, NETWORK, POOL, REPO_URL, V0_HASH, V1_HASH, VAULT } from "@/lib/chain";
+import { DEPLOY_BLOCK, EXPLORER, hsk, KEEPER, LOG, NETWORK, POOL, REPO_URL, V0_HASH, V1_HASH, VAULT } from "@/lib/chain";
 import { feed, REASONS, type Abstain, type Call } from "@/lib/feed";
 import { Gates } from "@/components/gates";
 import { Hero } from "@/components/hero";
@@ -109,6 +109,7 @@ export default async function Home() {
           block={f.block}
           lastAt={Math.max(0, ...f.calls.map((c) => c.at), ...f.abstains.map((a) => a.at))}
           chain={`Chain ${hsk.id} ${NETWORK === "TESTNET" ? "testnet" : "mainnet"}`}
+          testnet={NETWORK === "TESTNET"}
         >
           {b ? (
             <div className="hero-meta">
@@ -215,7 +216,7 @@ export default async function Home() {
             <div className="check-card">
               <h3>From a terminal</h3>
               <p>The same check with no web app in between.</p>
-              <code className="block">node scripts/verify.mjs --log {LOG ? short(LOG, 4) : "<address>"} --from &lt;deploy block&gt;</code>
+              <code className="block">node scripts/verify.mjs --log {LOG ?? "<address>"} --from {String(DEPLOY_BLOCK)} --rpc {hsk.rpcUrls.default.http[0]}</code>
             </div>
           </div>
           <ul className="evidence">
@@ -224,7 +225,7 @@ export default async function Home() {
                 ["PredictionLog", LOG],
                 ["AgentVault", VAULT],
                 ["Keeper", KEEPER],
-                ["WHSK/USDT pool", POOL],
+                [NETWORK === "TESTNET" ? "tWHSK/tUSDT test pool" : "WHSK/USDT pool", POOL],
               ] as const
             ).map(([name, a]) => (
               <li key={name}>
@@ -295,6 +296,7 @@ export default async function Home() {
             <Link href="/dashboard">Dashboard</Link>
             <Link href="/verify">Verify</Link>
             <Link href="/agent">Agent</Link>
+            <Link href="/signals">Signals</Link>
             <Link href="/model">Model</Link>
           </div>
           <div>

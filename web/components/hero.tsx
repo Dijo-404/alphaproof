@@ -61,6 +61,7 @@ export function Hero({
   block,
   lastAt,
   chain,
+  testnet,
   children,
 }: {
   slabs: Slab[];
@@ -69,6 +70,7 @@ export function Hero({
   block: number;
   lastAt: number;
   chain: string;
+  testnet: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -113,7 +115,7 @@ export function Hero({
             <Ink>Sealed</Ink> before the market answers
           </h1>
           <p className="lede two rise" style={{ animationDelay: "80ms" }}>
-            <b>An AI agent trading WHSK/USDT on HSKSwap commits each prediction, and each abstention, to HSK Chain.</b> The contract scores it from
+            <b>An AI agent trading {testnet ? "mock tWHSK/tUSDT tokens on our own testnet pool" : "WHSK/USDT on HSKSwap"} commits each prediction, and each abstention, to HSK Chain.</b> The contract scores it from
             the pool&apos;s own TWAP, and anyone can recompute the score.
           </p>
           <div className="actions rise" style={{ animationDelay: "160ms" }}>

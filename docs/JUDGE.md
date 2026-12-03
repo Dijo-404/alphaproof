@@ -19,7 +19,7 @@ Every number on the site carries a label: LIVE, BACKTEST, BASELINE, SIMULATED or
 
 ## 1. Site (30 s)
 
-Open [alphaproof.vercel.app](https://alphaproof.vercel.app). The scoreboard is read from `PredictionLog.scoreboard()` on chain 133: predictions committed, resolved, void, abstained, hits and mean Brier. A small sample is not evidence of skill, and the page says so. The testnet pool has no outside trading, so its price has barely moved and no call has hit yet.
+Open [alphaproof.vercel.app](https://alphaproof.vercel.app). The scoreboard is read from `PredictionLog.scoreboard()` on chain 133: predictions committed, resolved, void, abstained, hits and mean Brier. At block 36559468 (3 Dec, 13:46 UTC) it read 207 committed, 201 resolved, 0 void, 21 abstained, 0 hits and mean Brier 0.0887 (LIVE (TESTNET)). A small sample is not evidence of skill, and the page says so. The testnet pool has no outside trading, so its price has barely moved and no call has hit yet.
 
 ## 2. `/verify` (1 min)
 
@@ -53,15 +53,15 @@ A real mined refusal: [`0x5122...a404`](https://testnet-explorer.hskchain.net/tx
 ## 4. A commit on the explorer (1 min)
 
 1. Open the first commit: [`0x3c50...58ef`](https://testnet-explorer.hskchain.net/tx/0x3c508074548bbc9ae19ceabb48300a70f3db97276336082c531ab8ea133458ef). The `PredictionCommitted` log shows `id`, `pBps`, `horizon`, `dir` (0 UP, 1 DOWN), `thresholdTicks`, `baseTick`, `committedAt` and `predHash`. The probability was public before the outcome. Every other commit tx is linked from `/dashboard` and from the `scripts/verify.mjs` output.
-2. Reveals: NOT LIVE YET. No `reveal` tx has been sent on testnet, so `/verify` shows every row as "not revealed". The keeper does not send reveals. A team member sends `reveal(id, modelHash, featuresHash, nonce)` by hand from the matching row of `evidence/commits.jsonl`, and anyone can do the same from **Contract > Write**. The contract only emits `PredictionRevealed` when `keccak256(abi.encode(modelHash, featuresHash, pBps, horizon, dir, K, nonce))` equals the stored `predHash`.
-3. Once a reveal exists, check the hash yourself (needs [Foundry](https://book.getfoundry.sh/)):
+2. Reveals: LIVE (TESTNET). The keeper sends `reveal(id, modelHash, featuresHash, nonce)` for each call after it resolves ([`keeper/src/reveal.ts`](../keeper/src/reveal.ts)). At block 36559468 all 201 resolved calls were revealed (LIVE (TESTNET)). First reveal: [`0xcbe4...1091`](https://testnet-explorer.hskchain.net/tx/0xcbe41609632e1d462fca8fcb665f831da37461bc83675b5992408d7b562c1091). Anyone can also call `reveal` from **Contract > Write**. The contract only emits `PredictionRevealed` when `keccak256(abi.encode(modelHash, featuresHash, pBps, horizon, dir, K, nonce))` equals the stored `predHash`. `/verify` marks each revealed row.
+3. Check one hash yourself (needs [Foundry](https://book.getfoundry.sh/)). Take call 124, the call sold in the first paid order: DOWN, `pBps` 500, horizon 1800, `K` 10. Its [reveal tx](https://testnet-explorer.hskchain.net/tx/0x21e3a59c870f4905c83729d81af9f9f04433223130d5c61c556990bbed36c1a3) holds `modelHash`, `featuresHash` and `nonce`:
 
    ```bash
    cast keccak $(cast abi-encode "f(bytes32,bytes32,uint16,uint32,uint8,uint16,uint256)" \
      <modelHash> <featuresHash> <pBps> <horizon> <dir> <K> <nonce>)
    ```
 
-   It must print the `predHash` from step 1. `modelHash` names the model: the v0 BASELINE hash and the v1 hash are in [`docs/model-card.md`](model-card.md).
+   It must print the `predHash` from that call's `PredictionCommitted` log. `modelHash` names the model: the v0 BASELINE hash and the v1 hash are in [`docs/model-card.md`](model-card.md).
 
 ## 5. Resolve one yourself (1.5 min)
 
@@ -90,9 +90,9 @@ cast call 0xf394a032f37c87d3858Ac39Db9fe91F1272837C9 "observe(uint32[])(int56[],
 
 ## 6. `/signals` (30 s)
 
-Open [alphaproof.vercel.app/signals](https://alphaproof.vercel.app/signals). It shows the Track 2 flow: another agent pays 1 USD over HSP, gets the current committed call id and checks it on `/verify`. The payment path is LIVE (TESTNET): the first paid order settled on 3 Dec (1.0004 USDC on Base Sepolia), receipt in [`evidence/hsp.md`](../evidence/hsp.md). The news gate count (abstentions with reason 4) is read from chain, LIVE (TESTNET). Details: [`docs/HSP.md`](HSP.md).
+Open [alphaproof.vercel.app/signals](https://alphaproof.vercel.app/signals). It shows the Track 2 flow: another agent pays 1 USD over HSP, gets the current committed call id and checks it on `/verify`. The payment path is LIVE (TESTNET): the first paid order settled on 3 Dec (1.0004 USDC on Base Sepolia), receipt in [`evidence/hsp.md`](../evidence/hsp.md). The seller listens only inside our VM and is not public yet, so an outside buyer cannot place an order. Its order rate limit (10 requests a minute per IP, then 429) ran for the paid order, LIVE (TESTNET), but no outside traffic reaches it. The news gate (Firecrawl search, Laya decisions) makes the keeper abstain with reason 4 on a risk event; its count is read from chain, LIVE (TESTNET). Details: [`docs/HSP.md`](HSP.md).
 The Safety layers table below it lists each guard, where it is enforced, and whether it is LIVE (TESTNET) or NOT LIVE YET.
 
 ## What is not claimed
 
-We make no performance claim. The record shows calibration (Brier against climatology), not trading results. No swap has gone through the vault yet (NOT LIVE YET). Model and backtest details: [`docs/model-card.md`](model-card.md). Open risks: [`docs/THREAT.md`](THREAT.md).
+We make no performance claim. The record shows calibration (Brier against climatology), not trading results. Real swaps of mock tUSDT/tWHSK go through the vault on our testnet pool, LIVE (TESTNET): 24 trades and 12 closed positions at block 36559468, first [swap](https://testnet-explorer.hskchain.net/tx/0x239404e9496becf1fa4e4013ea99d8e51f84dbd68eb94810246f768ab308663d). They show the gates work. We claim no trading result from them. Mainnet swaps are NOT LIVE YET. Model and backtest details: [`docs/model-card.md`](model-card.md). Open risks: [`docs/THREAT.md`](THREAT.md).

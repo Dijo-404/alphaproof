@@ -46,7 +46,7 @@ No wallet and no keys needed. Everything runs on HSK testnet (chain 133).
 1. Open [/verify?auto=1](https://alphaproof.vercel.app/verify?auto=1). Your browser pulls every `PredictionLog` event, recomputes each outcome and Brier score, and compares the totals with `scoreboard()`. It shows MATCH or MISMATCH (LIVE (TESTNET)).
 2. Open [/agent](https://alphaproof.vercel.app/agent) and type `buy 50 usdt`. The vault refuses with `OverTradeCap` (SIMULATED from the keeper address against the real vault). The same refusal was also mined: [tx `0x5122...a404`](https://testnet-explorer.hskchain.net/tx/0x512288d1020a3a12b8e358e9ba6ce866b8b6520c701b16999154a853a055a404) (TESTNET). Then type `set cap 20`: the risk chat is tighten-only, so a looser cap is refused.
 3. Open the first commit on the explorer: [tx `0x3c50...58ef`](https://testnet-explorer.hskchain.net/tx/0x3c508074548bbc9ae19ceabb48300a70f3db97276336082c531ab8ea133458ef). The `PredictionCommitted` log holds the probability before the outcome (TESTNET).
-4. Open [/signals](https://alphaproof.vercel.app/signals) for Track 2: the paid signal flow (LIVE (TESTNET)), the current committed call and the news gate count read from chain (LIVE (TESTNET)), and the safety layers table.
+4. Open [/signals](https://alphaproof.vercel.app/signals) for Track 2: the paid signal flow (LIVE (TESTNET); the seller is not public yet, so the seller tag reads NOT LIVE YET), the current committed call and the news gate count read from chain (LIVE (TESTNET)), and the safety layers table.
 
 The full six-minute path, with a `resolve(id)` you send yourself, is in [docs/JUDGE.md](docs/JUDGE.md).
 
@@ -54,7 +54,7 @@ The full six-minute path, with a `resolve(id)` you send yourself, is in [docs/JU
 <tr>
 <td width="33%" valign="top"><a href="https://alphaproof.vercel.app/verify?auto=1"><img src="docs/media/readme/verify.png" alt="/verify showing MATCH"></a><br><b>/verify shows MATCH.</b><br>Screenshot at block 36,541,507 (3 Dec, 03:47 UTC): 92 committed, 86 resolved, deep TWAP check 10 of 10 pass, recomputed totals equal <code>scoreboard()</code>. LIVE (TESTNET).</td>
 <td width="33%" valign="top"><a href="https://alphaproof.vercel.app/agent"><img src="docs/media/readme/agent.png" alt="/agent refusing set cap 20 as looser and buy 50 usdt with OverTradeCap"></a><br><b>/agent gets refused.</b><br><code>set cap 20</code> is refused as looser than the 5 tUSDT cap (tighten-only), and <code>buy 50 usdt</code> is refused with <code>OverTradeCap</code>: above the 5 tUSDT trade size and the 10 tUSDT hard cap. SIMULATED; the vault limits beside it are read from chain, LIVE (TESTNET).</td>
-<td width="33%" valign="top"><a href="https://alphaproof.vercel.app/signals"><img src="docs/media/readme/signals.png" alt="/signals with the paid signal flow and the news gate"></a><br><b>/signals for Track 2.</b><br>Another agent pays 1 USD over HSP and gets the id of a call already on chain. Payment path, current call and news gate count LIVE (TESTNET).</td>
+<td width="33%" valign="top"><a href="https://alphaproof.vercel.app/signals"><img src="docs/media/readme/signals.png" alt="/signals with the paid signal flow and the news gate"></a><br><b>/signals for Track 2.</b><br>Another agent pays 1 USD over HSP and gets the id of a call already on chain. Payment path, current call and news gate count LIVE (TESTNET). The seller is not public yet.</td>
 </tr>
 </table>
 
@@ -79,7 +79,7 @@ Track 1 brief:
 | --- | --- | --- |
 | Monitors markets and analyses on-chain data | [`keeper/src/data.ts`](keeper/src/data.ts) reads the HSKSwap pool TWAP through `observe` and HashKey Global 5-minute candles as the CEX reference; [`keeper/src/features.ts`](keeper/src/features.ts) builds the features | LIVE (TESTNET) |
 | Identifies signals | v0 gap rule in [`keeper/src/model.ts`](keeper/src/model.ts) runs live; the v1 model shows no edge in the walk-forward backtest ([docs/model-card.md](docs/model-card.md)) | v0 BASELINE, LIVE (TESTNET); v1 BACKTEST, NOT LIVE YET |
-| Executes orders autonomously | The keeper simulates `AgentVault.buy` and sends only if the vault would accept; a buy needs a fresh committed UP call. A refusal is mined ([tx `0x5122...a404`](https://testnet-explorer.hskchain.net/tx/0x512288d1020a3a12b8e358e9ba6ce866b8b6520c701b16999154a853a055a404)); accepted buys are mined too: 24 swaps (`TradeExecuted`) and 12 closed positions (`PositionClosed`) on the vault by 10:00 IST 3 Dec, first [tx `0x2394...663d`](https://testnet-explorer.hskchain.net/tx/0x239404e9496becf1fa4e4013ea99d8e51f84dbd68eb94810246f768ab308663d) | LIVE (TESTNET) |
+| Executes orders autonomously | The keeper simulates `AgentVault.buy` and sends only if the vault would accept; a buy needs a fresh committed UP call. A refusal is mined ([tx `0x5122...a404`](https://testnet-explorer.hskchain.net/tx/0x512288d1020a3a12b8e358e9ba6ce866b8b6520c701b16999154a853a055a404)); accepted buys are mined too: 24 swaps (`TradeExecuted`) and 12 closed positions (`PositionClosed`) on the vault at 19:16 IST 3 Dec (block 36559468), first [tx `0x2394...663d`](https://testnet-explorer.hskchain.net/tx/0x239404e9496becf1fa4e4013ea99d8e51f84dbd68eb94810246f768ab308663d) | LIVE (TESTNET) |
 | Arbitrage and spread opportunities | `gap_bps` is the gap between the HashKey Global reference and the pool price ([`keeper/src/features.ts`](keeper/src/features.ts)); the vault refuses a trade when pool and reference are too far apart (`RefDeviation`) | BASELINE |
 | Strict risk controls and stop-loss | `AgentVault` rules: trade cap and hard cap, cooldown, min p, `stopTicks` with `triggerStop()` that anyone can call, daily loss cap, trades per day, slippage, TWAP and reference deviation. Keeper safety layer (#40): simulate before send, kill switch, daily tx and gas budgets, audit log. News gate (#36, #37). See [Safety](#safety) | Vault rules, keeper layer and news gate LIVE (TESTNET) |
 | Conversational interface with positions and P&L, and size, frequency, risk appetite and target asset controls | [/agent](https://alphaproof.vercel.app/agent) risk chat (#44): `position` and `pnl` read `TradeExecuted` and `PositionClosed` events from chain. Tighten-only changes: size (`set cap`), frequency (`set cooldown`, `set trades`), risk appetite (`set min p`, `set stop`, `set slippage`, `set loss cap`) and `pause`; looser values and `unpause` are refused. Target asset: one tWHSK/tUSDT pool fixed at deploy, not adjustable | Reads LIVE (TESTNET); changes SIMULATED, sent only after the owner signs in the wallet |
@@ -102,6 +102,8 @@ Live calls use the v0 BASELINE rule unless the walk-forward backtest shows Brier
 ### Track 2: paid signals
 
 LIVE (TESTNET): the first paid order settled on 3 Dec at 11:53 IST. The buyer paid 1.0004 USDC on Base Sepolia ([payment tx](https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee)), HSP reported `payment-safe` with `attribution_verified: true`, and the seller returned call 124 ([commit tx](https://testnet-explorer.hskchain.net/tx/0xfa8d3ec8c4cfaba3763e74254a0692c4ce74e13ee3b721fa0eec91056dcf2ff2) on HSK testnet). Receipt: [evidence/hsp.md](evidence/hsp.md).
+
+The seller runs on the keeper VM and binds 127.0.0.1, so it is not public yet: outside buyers cannot place an order, and the seller tag on `/signals` reads NOT LIVE YET until it gets an HTTPS endpoint.
 
 Another agent pays 1 USD through HSP Agentic Payment and gets the id of the call AlphaProof has already committed on chain, then checks that id on `/verify`. The seller (`keeper/src/sell.ts`) only answers once `query_payment` reports `payment-safe` or `payment-finalized` with a verified merchant. The buyer CLI (`scripts/pay.mjs`) asks for a typed yes before it signs and before it submits. A news gate (Firecrawl search, Laya decisions, probabilities UNCALIBRATED) makes the keeper abstain with reason 4 on a risk event, so the skip is on chain. Flow, human steps and env vars: [docs/HSP.md](docs/HSP.md). Page: [/signals](https://alphaproof.vercel.app/signals).
 
@@ -127,6 +129,7 @@ All rows run on HSK testnet, chain 133. Times are IST. The full table, with ever
 | 01:08 Dec 3 | Buy refused by the vault: `buy(11, 50000000)` (50 tUSDT) from the keeper key reverted with `OverTradeCap()`, block 36526813 | [tx](https://testnet-explorer.hskchain.net/tx/0x512288d1020a3a12b8e358e9ba6ce866b8b6520c701b16999154a853a055a404) | TESTNET |
 | 04:30–04:40 Dec 3 | `/verify` shows MATCH at block 36533152: all 38 resolved scores recompute to the same totals, deep TWAP check 10 of 10 pass | [screenshot](evidence/verify-match.png) · [/verify](https://alphaproof.vercel.app/verify) | TESTNET |
 | 04:30–04:40 Dec 3 | `scoreboard()` at block 36533152: 44 commits, 15 abstentions, 38 resolved, 0 void, 0 hits, mean Brier 0.0357 over 38 (small sample, not evidence of skill) | [read contract](https://testnet-explorer.hskchain.net/address/0x1c9605058078c35515c9CB0627C4Ca985b78c2Db?tab=read_contract) | TESTNET |
+| 19:16 Dec 3 | `scoreboard()` at block 36559468: 207 commits, 21 abstentions, 201 resolved, 0 void, 0 hits, mean Brier 0.0887 over 201; 201 reveals, every one matched its committed hash (small sample, not evidence of skill) | [read contract](https://testnet-explorer.hskchain.net/address/0x1c9605058078c35515c9CB0627C4Ca985b78c2Db?tab=read_contract) | LIVE (TESTNET) |
 
 ### Model
 
@@ -156,9 +159,9 @@ Running on HSK testnet (chain 133). Mainnet (chain 177) waits on gas funding (#2
 | Site on Vercel, reading chain 133 | **LIVE (TESTNET)** | [alphaproof.vercel.app](https://alphaproof.vercel.app) |
 | `/agent` refusals | **SIMULATED** | `simulateContract` from the keeper address against the real vault; nothing is sent |
 | Model v1 | **NOT LIVE YET** | BACKTEST shows no edge |
-| Real swaps through the vault, mock tUSDT/tWHSK | **LIVE (TESTNET)** | 24 swaps (`TradeExecuted`), 12 closed positions by 10:00 IST 3 Dec, first [tx](https://testnet-explorer.hskchain.net/tx/0x239404e9496becf1fa4e4013ea99d8e51f84dbd68eb94810246f768ab308663d) |
-| HSP paid signals (Track 2) | **LIVE (TESTNET)** | First paid order settled: 1.0004 USDC on Base Sepolia ([tx](https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee)), receipt returned call 124 committed on HSK testnet |
-| Reveals | **LIVE (TESTNET)** | the keeper reveals each call after it resolves ([`keeper/src/reveal.ts`](keeper/src/reveal.ts)); every committed hash matched, first [tx](https://testnet-explorer.hskchain.net/tx/0xcbe41609632e1d462fca8fcb665f831da37461bc83675b5992408d7b562c1091) |
+| Real swaps through the vault, mock tUSDT/tWHSK | **LIVE (TESTNET)** | 24 swaps (`TradeExecuted`), 12 closed positions at 19:16 IST 3 Dec (block 36559468), first [tx](https://testnet-explorer.hskchain.net/tx/0x239404e9496becf1fa4e4013ea99d8e51f84dbd68eb94810246f768ab308663d) |
+| HSP paid signals (Track 2) | **LIVE (TESTNET)** | First paid order settled: 1.0004 USDC on Base Sepolia ([tx](https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee)), receipt returned call 124 committed on HSK testnet. The seller is not public yet (binds 127.0.0.1 on the VM) |
+| Reveals | **LIVE (TESTNET)** | the keeper reveals each call after it resolves ([`keeper/src/reveal.ts`](keeper/src/reveal.ts)); 201 reveals for 201 resolved calls at 19:16 IST 3 Dec, every committed hash matched, first [tx](https://testnet-explorer.hskchain.net/tx/0xcbe41609632e1d462fca8fcb665f831da37461bc83675b5992408d7b562c1091) |
 | `PredictionLog` and `AgentVault` on chain 177 | **NOT LIVE YET** | burner addresses hold 0 HSK |
 | Demo video | **Published** | [youtu.be/YKIvFkbSVww](https://youtu.be/YKIvFkbSVww) |
 | DoraHacks BUIDL | **Submitted** | [dorahacks.io/buidl/53066](https://dorahacks.io/buidl/53066) |
@@ -187,7 +190,7 @@ Each layer, where it is enforced and its status (also on [/signals](https://alph
 | Daily transaction and gas budgets | KEEPER | LIVE (TESTNET) |
 | Hash-chained audit log of every keeper send | KEEPER | LIVE (TESTNET) |
 | Spend cap, recipient allowlist, yes asked before sign and before submit | HSP BUYER | LIVE (TESTNET) |
-| Rate limit on orders | SELLER | NOT LIVE YET |
+| Rate limit on orders: 10 a minute per IP, then 429 | SELLER | LIVE (TESTNET); the seller is not public yet, so no outside traffic reaches it |
 | Scraped news is sanitized and can only make the keeper hold back | NEWS GATE | LIVE (TESTNET) |
 
 ## Run from source

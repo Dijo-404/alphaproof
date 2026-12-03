@@ -11,9 +11,9 @@ No large language model decides, sizes or sends anything.
 | Abstains | The same rule or model, plus data checks | No |
 | Trades | `AgentVault` gates on chain; the keeper can only ask | No |
 | Scores | `PredictionLog` from the pool TWAP; `/verify` recomputes them in the browser | No |
-| `/agent` chat | Fixed intents matched by rules; refusals are real contract reverts read by simulation | No |
+| `/agent` risk chat | Fixed intents matched by rules. Refusals are real contract reverts read by simulation. Parameter changes are tighten-only (`set cap`, `set cooldown`, `set min p` and the rest) plus `pause`; each is checked against the current params, simulated as `setParams` or `pause`, and sent only after the owner signs in the wallet | No |
 
-An LLM chat is on the [roadmap](ROADMAP.md) as NOT LIVE YET. If it ships, it explains state only and never sends a transaction.
+The `/agent` risk chat has no LLM: it matches fixed intents and never signs. Only the owner's wallet signs a change, and a looser value or `unpause` is refused. An LLM chat is on the [roadmap](ROADMAP.md) as NOT LIVE YET. If it ships, it explains state only and never sends a transaction.
 
 ## AI assistants used to build it
 
