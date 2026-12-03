@@ -32,7 +32,7 @@ _agent = None
 
 
 def search(query: str = QUERY, limit: int = 10) -> list[dict]:
-    key = os.environ["FIRECRAWL_API_KEY"]
+    key = os.environ["FIRECRAWL_API_KEY"].strip()
     r = requests.post(
         SEARCH,
         json={"query": query, "limit": limit, "sources": [{"type": "news"}], "tbs": "qdr:d"},
@@ -85,7 +85,9 @@ def gate(query: str = QUERY) -> dict:
             return {**out, "regime": None, "probs": None, "risk_event": False}
         return {**out, **decide(items)}
     except Exception as e:  # fail to no-gate: a broken news check must never make the keeper abstain
-        return {**out, "risk_event": False, "error": f"{type(e).__name__}: {e}"[:300]}
+        msg = f"{type(e).__name__}: {e}"
+        key = os.environ.get("FIRECRAWL_API_KEY", "").strip()
+        return {**out, "risk_event": False, "error": (msg.replace(key, "***") if key else msg)[:300]}
 
 
 def canonical(g: dict) -> str:

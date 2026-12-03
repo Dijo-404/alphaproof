@@ -57,6 +57,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- `model/news.py`: the Firecrawl key is stripped before use and masked in the gate `error` field, so a key with a stray newline can no longer be written into the gate JSON (#36).
 - Keeper news gate: a gate whose `ts` is more than 60 s in the future is ignored as `GATE_STALE`, so a bad clock or a microsecond `ts` cannot hold the keeper in reason-4 abstain forever (#37).
 - Dashboard calls table fits 390px, verify climatology tagged BASELINE, landing caption wraps to two lines, verify and agent page titles (#35)
 - Landing at 390px: hero pager and caption stay on one line and clear the eyebrow, the pager counts against all entries ("30 of 59"), and the mobile section links fade at the right edge with 44px targets (#35).

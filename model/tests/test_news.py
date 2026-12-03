@@ -109,6 +109,17 @@ def test_firecrawl_error_fails_to_no_gate(monkeypatch):
     assert "fc-test-secret" not in news.canonical(g)
 
 
+def test_error_never_carries_key(monkeypatch):
+    monkeypatch.setenv("FIRECRAWL_API_KEY", "fc-test-secret")
+
+    def post(*a, **k):
+        raise ValueError(f"bad header {k['headers']['Authorization']!r}")
+
+    monkeypatch.setattr(news.requests, "post", post)
+    g = news.gate()
+    assert g["risk_event"] is False and "bad header" in g["error"] and "fc-test-secret" not in news.canonical(g)
+
+
 def test_missing_key_and_laya_error(firecrawl, monkeypatch):
     class Broken:
         def predict(self, *a):
