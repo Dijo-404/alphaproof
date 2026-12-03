@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ContractFunctionRevertedError, encodeErrorResult, parseAbi } from "viem";
 import { describe, expect, it } from "vitest";
-import { budgetFrom, checkEnvFile, killed, overBudget, pinChain, preflight, redact, type Budget } from "../src/guard.js";
+import { budgetFrom, checkEnvFile, EXEMPT, gasReserve, killed, overBudget, pinChain, preflight, redact, type Budget } from "../src/guard.js";
 
 const dir = mkdtempSync(join(tmpdir(), "keeper-guard-"));
 const KEY = `0x${"ab".repeat(32)}`;
@@ -116,5 +116,32 @@ describe("env file permissions", () => {
     chmodSync(file, 0o604);
     expect(() => checkEnvFile(file, "linux")).toThrow(/chmod 600/);
     expect(checkEnvFile(file, "win32")).toMatch(/not checked/);
+  });
+});
+
+describe("gas reservation", () => {
+  it("reserves gas times the max fee, else the legacy price", () => {
+    expect(gasReserve(21000n, { maxFeePerGas: 3n, gasPrice: 9n })).toBe(63000n);
+    expect(gasReserve(21000n, { gasPrice: 2n })).toBe(42000n);
+  });
+  it("throws when no price is known, so nothing is sent unbudgeted", () => {
+    expect(() => gasReserve(21000n, {})).toThrow();
+  });
+  it("counts failed broadcasts and their reserved gas after a restart", () => {
+    const b = budgetFrom(
+      [
+        { ts: "2026-12-03T10:00:00Z", tx: null, result: "send failed timeout gasWei 500" },
+        { ts: "2026-12-03T10:01:00Z", tx: "0xab", result: "unknown timeout gasWei 700" },
+        { ts: "2026-12-03T10:02:00Z", tx: null, result: "refused OverTradeCap" },
+      ],
+      Date.parse("2026-12-03T12:00:00Z"),
+    );
+    expect(b).toEqual({ day: "2026-12-03", txs: 2, gasWei: 1200n });
+  });
+  it("exempts close and resolve from the budget, not from the kill switch", () => {
+    expect(EXEMPT.has("close")).toBe(true);
+    expect(EXEMPT.has("resolve")).toBe(true);
+    expect(EXEMPT.has("buy")).toBe(false);
+    expect(EXEMPT.has("commit")).toBe(false);
   });
 });

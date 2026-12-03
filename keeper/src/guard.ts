@@ -37,10 +37,18 @@ export function overBudget(b: Budget, nowMs: number, maxTx: number, maxGasWei: b
   return b.txs >= maxTx || b.gasWei >= maxGasWei;
 }
 
+export const EXEMPT = new Set(["close", "resolve"]);
+
+export function gasReserve(gas: bigint, fees: { maxFeePerGas?: bigint; gasPrice?: bigint }): bigint {
+  const price = fees.maxFeePerGas ?? fees.gasPrice;
+  if (price === undefined) throw new Error("no gas price for the budget reservation");
+  return gas * price;
+}
+
 export function budgetFrom(rows: { ts: string; tx: string | null; result: string }[], nowMs: number): Budget {
   const b: Budget = { day: utcDay(nowMs), txs: 0, gasWei: 0n };
   for (const r of rows) {
-    if (!r.tx || !r.ts.startsWith(b.day)) continue;
+    if ((!r.tx && !r.result.startsWith("send failed")) || !r.ts.startsWith(b.day)) continue;
     b.txs++;
     b.gasWei += BigInt(/gasWei (\d+)/.exec(r.result)?.[1] ?? 0);
   }

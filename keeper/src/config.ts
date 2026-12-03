@@ -74,7 +74,7 @@ export const cfg = {
   newsGate: env.NEWS_GATE?.trim() || undefined,
   newsEveryMin: env.NEWS_GATE?.trim() ? int("NEWS_EVERY_MIN", 30, 1, 1440) : 30,
   killFile: env.KILL_FILE?.trim() || fileURLToPath(new URL("../STOP", import.meta.url)),
-  maxTxPerDay: int("MAX_TX_PER_DAY", 400, 1, 100_000),
+  maxTxPerDay: int("MAX_TX_PER_DAY", 2000, 1, 100_000),
   maxGasWeiPerDay: wei("MAX_GAS_WEI_PER_DAY", 10n ** 18n),
   auditFile: env.AUDIT_FILE?.trim() || fileURLToPath(new URL("../../evidence/audit.jsonl", import.meta.url)),
   envFile: fileURLToPath(new URL("../.env", import.meta.url)),

@@ -13,7 +13,7 @@ import { account, cfg, checkModel, logAbi, pub, vaultAbi, wallet } from "./confi
 import { cexCandles, poolTwapGrid } from "./data.js";
 import { liveFeatures } from "./features.js";
 import { gateAbstains, readGate } from "./gate.js";
-import { budgetFrom, checkEnvFile, errorName, killed, overBudget, pinChain, preflight, redact } from "./guard.js";
+import { budgetFrom, checkEnvFile, errorName, EXEMPT, gasReserve, killed, overBudget, pinChain, preflight, redact } from "./guard.js";
 import { DIR, featuresHash, predHash } from "./hash.js";
 import { loadModel } from "./model.js";
 import type { Features } from "./types.js";
@@ -69,18 +69,30 @@ async function sendNow(
     audit(functionName, summary, null, `refused ${error}`);
     return undefined;
   }
-  const stop = killed(cfg.killFile) ? "KILLED" : overBudget(budget, Date.now(), cfg.maxTxPerDay, cfg.maxGasWeiPerDay) ? "BUDGET" : undefined;
+  const over = overBudget(budget, Date.now(), cfg.maxTxPerDay, cfg.maxGasWeiPerDay);
+  const stop = killed(cfg.killFile) ? "KILLED" : over && !EXEMPT.has(functionName) ? "BUDGET" : undefined;
   if (stop) {
     log(`${stop} ${functionName}(${summary}) not sent, txs today ${budget.txs} gasWei ${budget.gasWei}`);
     audit(functionName, summary, null, stop);
     return undefined;
   }
+  let reserve: bigint;
+  let gas: bigint;
+  try {
+    gas = (request as { gas?: bigint }).gas ?? (await pub.estimateContractGas({ ...(request as object), account } as never));
+    reserve = gasReserve(gas, await pub.estimateFeesPerGas().catch(async () => ({ gasPrice: await pub.getGasPrice() })));
+  } catch (e) {
+    log(`${functionName} not sent, gas reservation failed ${errorName(e)}`);
+    audit(functionName, summary, null, `refused reserve ${errorName(e)}`);
+    return undefined;
+  }
   budget.txs++;
+  budget.gasWei += reserve;
   let hash: Hex;
   try {
-    hash = await wallet.writeContract(request);
+    hash = await wallet.writeContract({ ...request, gas } as typeof request);
   } catch (e) {
-    audit(functionName, summary, null, `send failed ${errorName(e)}`);
+    audit(functionName, summary, null, `send failed ${errorName(e)} gasWei ${reserve}`);
     throw e;
   }
   onHash?.(hash);
@@ -88,11 +100,11 @@ async function sendNow(
   try {
     receipt = await pub.waitForTransactionReceipt({ hash });
   } catch (e) {
-    audit(functionName, summary, hash, `unknown ${errorName(e)}`);
+    audit(functionName, summary, hash, `unknown ${errorName(e)} gasWei ${reserve}`);
     throw e;
   }
   const gasWei = receipt.gasUsed * receipt.effectiveGasPrice;
-  budget.gasWei += gasWei;
+  budget.gasWei += gasWei - reserve;
   audit(functionName, summary, hash, `${receipt.status} gasWei ${gasWei}`);
   log(`${functionName} tx ${hash} status ${receipt.status} gasUsed ${receipt.gasUsed}`);
   if (receipt.status !== "success") throw new Error(`${functionName} reverted in ${hash}`);
