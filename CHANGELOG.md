@@ -64,6 +64,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Fixed
 
 - Agent risk chat re-reads the vault and the wallet chain right before signing and sends nothing if the params changed since the reply, so an old setParams cannot undo a newer tighter value (#44).
+- README: add the missing "Hackathon requirements" section (submission and Track 1 rows with honest status labels) and retake the `/agent` screenshot with the tighten-only risk chat (#45).
 - Keeper budget: each send reserves gas limit times max fee before broadcast and keeps it when the receipt is missing or the send fails, `close` and `resolve` are exempt from the budget (not from the kill switch), and `MAX_TX_PER_DAY` defaults to 2000, above the scheduled rate (#40).
 - `docs/THREAT.md` threat 11 for the HSP buyer, seller and news gate, budget limits in threat 10, and the seller bind and buyer cap variables in `docs/HSP.md` (#40).
 - Safety table rows on `/signals` and in the README: the news gate can only make the keeper hold back (a failed gate means no gate, not a stop), and the audit log covers keeper sends, not every action (#43).

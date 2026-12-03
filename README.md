@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="#judging-in-two-minutes">Judging in two minutes</a> ·
+  <a href="#hackathon-requirements">Hackathon requirements</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#proof">Proof</a> ·
   <a href="#whats-real">What's real</a> ·
@@ -43,7 +44,7 @@ We claim a verifiable record, not trading results. Built for HSK Chain Seoul, Tr
 No wallet and no keys needed. Everything runs on HSK testnet (chain 133).
 
 1. Open [/verify?auto=1](https://alphaproof.vercel.app/verify?auto=1). Your browser pulls every `PredictionLog` event, recomputes each outcome and Brier score, and compares the totals with `scoreboard()`. It shows MATCH or MISMATCH (LIVE (TESTNET)).
-2. Open [/agent](https://alphaproof.vercel.app/agent) and type `buy 50 usdt`. The vault refuses with `OverTradeCap` (SIMULATED from the keeper address against the real vault). The same refusal was also mined: [tx `0x5122...a404`](https://testnet-explorer.hskchain.net/tx/0x512288d1020a3a12b8e358e9ba6ce866b8b6520c701b16999154a853a055a404) (TESTNET).
+2. Open [/agent](https://alphaproof.vercel.app/agent) and type `buy 50 usdt`. The vault refuses with `OverTradeCap` (SIMULATED from the keeper address against the real vault). The same refusal was also mined: [tx `0x5122...a404`](https://testnet-explorer.hskchain.net/tx/0x512288d1020a3a12b8e358e9ba6ce866b8b6520c701b16999154a853a055a404) (TESTNET). Then type `set cap 20`: the risk chat is tighten-only, so a looser cap is refused.
 3. Open the first commit on the explorer: [tx `0x3c50...58ef`](https://testnet-explorer.hskchain.net/tx/0x3c508074548bbc9ae19ceabb48300a70f3db97276336082c531ab8ea133458ef). The `PredictionCommitted` log holds the probability before the outcome (TESTNET).
 4. Open [/signals](https://alphaproof.vercel.app/signals) for Track 2: the paid signal flow (NOT LIVE YET), the current committed call and the news gate count read from chain (LIVE (TESTNET)), and the safety layers table.
 
@@ -52,10 +53,36 @@ The full six-minute path, with a `resolve(id)` you send yourself, is in [docs/JU
 <table>
 <tr>
 <td width="33%" valign="top"><a href="https://alphaproof.vercel.app/verify?auto=1"><img src="docs/media/readme/verify.png" alt="/verify showing MATCH"></a><br><b>/verify shows MATCH.</b><br>Screenshot at block 36,541,507 (3 Dec, 03:47 UTC): 92 committed, 86 resolved, deep TWAP check 10 of 10 pass, recomputed totals equal <code>scoreboard()</code>. LIVE (TESTNET).</td>
-<td width="33%" valign="top"><a href="https://alphaproof.vercel.app/agent"><img src="docs/media/readme/agent.png" alt="/agent refusing buy 50 usdt with OverTradeCap"></a><br><b>/agent gets refused.</b><br><code>buy 50 usdt</code> is refused with <code>OverTradeCap</code>: above the 5 tUSDT trade size and the 10 tUSDT hard cap. SIMULATED; the vault limits beside it are read from chain, LIVE (TESTNET).</td>
+<td width="33%" valign="top"><a href="https://alphaproof.vercel.app/agent"><img src="docs/media/readme/agent.png" alt="/agent refusing set cap 20 as looser and buy 50 usdt with OverTradeCap"></a><br><b>/agent gets refused.</b><br><code>set cap 20</code> is refused as looser than the 5 tUSDT cap (tighten-only), and <code>buy 50 usdt</code> is refused with <code>OverTradeCap</code>: above the 5 tUSDT trade size and the 10 tUSDT hard cap. SIMULATED; the vault limits beside it are read from chain, LIVE (TESTNET).</td>
 <td width="33%" valign="top"><a href="https://alphaproof.vercel.app/signals"><img src="docs/media/readme/signals.png" alt="/signals with the paid signal flow and the news gate"></a><br><b>/signals for Track 2.</b><br>Another agent pays 1 USD over HSP and gets the id of a call already on chain. Payment path NOT LIVE YET; current call and news gate count LIVE (TESTNET).</td>
 </tr>
 </table>
+
+## Hackathon requirements
+
+From the [HSK Chain Seoul brief](https://dorahacks.io/hackathon/hskchainseoul/detail). Each row says where AlphaProof meets the requirement and how far it is. Nothing here claims more than the links show.
+
+| Requirement | Where AlphaProof meets it | Status |
+| --- | --- | --- |
+| Original, built during the hackathon (Nov 20 to Dec 3, 2026) | [Git history](https://github.com/Dijo-404/alphaproof/commits/main) and [CHANGELOG.md](CHANGELOG.md) | Done |
+| Built on HSK Chain, Track 1 (AI Agent Trading) | `PredictionLog` and `AgentVault` on HSK testnet, chain 133 ([Proof](#proof)) | LIVE (TESTNET) |
+| Officially recommended products (bonus): HSP | [`keeper/src/hsp.ts`](keeper/src/hsp.ts), [`keeper/src/sell.ts`](keeper/src/sell.ts), [`scripts/pay.mjs`](scripts/pay.mjs), [docs/HSP.md](docs/HSP.md) | Built, NOT LIVE YET: no HSP payment has gone through |
+| Officially recommended products (bonus): Chainlink CCIP, Supra | Not used. Supra feeds were stale on chain 177 at the 2 Dec fact check ([docs/ROADMAP.md](docs/ROADMAP.md)) | Not used |
+| Demo video | [youtu.be/YKIvFkbSVww](https://youtu.be/YKIvFkbSVww) | Published |
+| Git link | [github.com/Dijo-404/alphaproof](https://github.com/Dijo-404/alphaproof) | Done |
+| Deploy on HSK Chain mainnet to claim a prize | Testnet chain 133 runs now. The deploy script takes chain 177 ([`contracts/script/Deploy.s.sol`](contracts/script/Deploy.s.sol)); the burner addresses hold 0 HSK, funding is [#20](https://github.com/Dijo-404/alphaproof/issues/20) | NOT LIVE YET |
+| In-person pitch in Seoul, Demo Day, Dec 5, 2026 | _Team to fill in._ | Team to confirm |
+
+Track 1 brief:
+
+| Requirement | Where AlphaProof meets it | Status |
+| --- | --- | --- |
+| Monitors markets and analyses on-chain data | [`keeper/src/data.ts`](keeper/src/data.ts) reads the HSKSwap pool TWAP through `observe` and HashKey Global 5-minute candles as the CEX reference; [`keeper/src/features.ts`](keeper/src/features.ts) builds the features | LIVE (TESTNET) |
+| Identifies signals | v0 gap rule in [`keeper/src/model.ts`](keeper/src/model.ts) runs live; the v1 model shows no edge in the walk-forward backtest ([docs/model-card.md](docs/model-card.md)) | v0 BASELINE, LIVE (TESTNET); v1 BACKTEST, NOT LIVE YET |
+| Executes orders autonomously | The keeper simulates `AgentVault.buy` and sends only if the vault would accept; a buy needs a fresh committed UP call. A refusal is mined ([tx `0x5122...a404`](https://testnet-explorer.hskchain.net/tx/0x512288d1020a3a12b8e358e9ba6ce866b8b6520c701b16999154a853a055a404)); no successful buy is mined yet (no `TradeExecuted` event) | Refusal LIVE (TESTNET); real swap NOT LIVE YET |
+| Arbitrage and spread opportunities | `gap_bps` is the gap between the HashKey Global reference and the pool price ([`keeper/src/features.ts`](keeper/src/features.ts)); the vault refuses a trade when pool and reference are too far apart (`RefDeviation`) | BASELINE |
+| Strict risk controls and stop-loss | `AgentVault` rules: trade cap and hard cap, cooldown, min p, `stopTicks` with `triggerStop()` that anyone can call, daily loss cap, trades per day, slippage, TWAP and reference deviation. Keeper safety layer (#40): simulate before send, kill switch, daily tx and gas budgets, audit log. News gate (#36, #37). See [Safety](#safety) | Vault rules LIVE (TESTNET); keeper layer and news gate NOT LIVE YET |
+| Conversational interface with positions and P&L, and size, frequency, risk appetite and target asset controls | [/agent](https://alphaproof.vercel.app/agent) risk chat (#44): `position` and `pnl` read `TradeExecuted` and `PositionClosed` events from chain (empty until the first trade). Tighten-only changes: size (`set cap`), frequency (`set cooldown`, `set trades`), risk appetite (`set min p`, `set stop`, `set slippage`, `set loss cap`) and `pause`; looser values and `unpause` are refused. Target asset: one tWHSK/tUSDT pool fixed at deploy, not adjustable | Reads LIVE (TESTNET); changes SIMULATED, sent only after the owner signs in the wallet |
 
 ## How it works
 
