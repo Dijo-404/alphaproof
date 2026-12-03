@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import html
 import json
+import math
 import numbers
 import os
 import re
@@ -51,9 +52,10 @@ def clean(s, n: int = ITEM) -> str:
 
 def backoff(r) -> float:
     try:
-        return min(max(float(r.headers.get("Retry-After", 5)), 1), 30)
+        v = float(r.headers.get("Retry-After", 5))
     except (TypeError, ValueError):
         return 5
+    return 5 if math.isnan(v) else min(max(v, 1), 30)
 
 
 def post(body: dict, key: str):

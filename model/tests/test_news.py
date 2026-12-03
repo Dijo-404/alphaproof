@@ -169,6 +169,14 @@ def test_429_backoff_then_success(monkeypatch, naps):
     assert len(news.search()) == 2 and naps == [30]
 
 
+@pytest.mark.parametrize("h, wait", [("nan", 5), ("inf", 30), ("-1", 1), ("Wed, 21 Oct 2015 07:28:00 GMT", 5)])
+def test_retry_after_odd_values(monkeypatch, naps, h, wait):
+    monkeypatch.setenv("FIRECRAWL_API_KEY", "k")
+    replies = [Resp({}, 429, {"Retry-After": h}), Resp(NEWS)]
+    monkeypatch.setattr(news.requests, "post", lambda *a, **k: replies.pop(0))
+    assert len(news.search()) == 2 and naps == [wait]
+
+
 def test_timeout_retries_once(monkeypatch, naps):
     monkeypatch.setenv("FIRECRAWL_API_KEY", "k")
     calls = []

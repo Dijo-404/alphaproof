@@ -59,6 +59,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- `model/news.py` waits 5 s instead of failing when Firecrawl sends `Retry-After: nan` (#42).
 - `model/news.py` treats scraped news as hostile: titles and descriptions lose HTML, URLs and control chars and are capped at 300 chars (state at 4000), non-http(s) and duplicate urls are dropped, Laya output must be a known regime with numeric probabilities in [0, 1] or the gate becomes an error gate with `risk_event` false, the gate JSON keeps only allowlisted fields, and Firecrawl calls time out at 20 s with one retry that honours 429 `Retry-After` (#42).
 - Track 2 integration: the pm2 news app writes the gate where `NEWS_GATE` points (same cwd as the keeper), `model/news.py` writes it atomically and treats an empty `NEWS_OUT` as unset, and `docs/HSP.md` lists the payer wallet and news gate VM steps (#38).
 - HSP buyer shows a failed resume check before asking to sign; the pm2 news app uses `model/.venv` python when present and gets only `FIRECRAWL_API_KEY`, `NEWS_EVERY_MIN` and `NEWS_OUT` from `keeper/.env`, not the private keys (#38).
