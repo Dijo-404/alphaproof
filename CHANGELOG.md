@@ -57,6 +57,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
+- JUDGE and PROOF explain the vault's daily cap: 6 trades per UTC day reached, so a simulated `buy` reverts `TooManyTrades` until 00:00 UTC (LIVE (TESTNET)).
 - HSP paid signals marked LIVE (TESTNET) after the first paid order (1.0004 USDC on Base Sepolia, receipt in `evidence/hsp.md`).
 - `evidence/hsp.md` records the `/verify` MATCH for call 124, the call sold in the first paid order.
 - README and PROOF status rows: real vault swaps are LIVE (TESTNET) (23 `TradeExecuted`, 11 `PositionClosed` on chain 133), DoraHacks BUIDL submitted, HSP IP allowlisted; reveals, the keeper safety layer and the news gate LIVE (TESTNET) after the VM update (#46).
