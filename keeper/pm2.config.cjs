@@ -1,3 +1,5 @@
+const path = require("node:path");
+
 module.exports = {
   apps: [
     {
@@ -8,6 +10,26 @@ module.exports = {
       autorestart: true,
       restart_delay: 10000,
       max_memory_restart: "300M",
+      time: true,
+    },
+    {
+      name: "alphaproof-sell",
+      cwd: __dirname,
+      script: "dist/sell.js",
+      node_args: "--env-file=.env",
+      autorestart: true,
+      restart_delay: 10000,
+      max_memory_restart: "200M",
+      time: true,
+    },
+    {
+      name: "alphaproof-news",
+      cwd: path.join(__dirname, "../model"),
+      script: "sh",
+      args: ["-c", "set -a; . ../keeper/.env; exec python3 news.py"],
+      interpreter: "none",
+      autorestart: true,
+      restart_delay: 60000,
       time: true,
     },
   ],
