@@ -1,4 +1,4 @@
-# Judge guide: 5 minutes
+# Judge guide: 6 minutes
 
 This page walks you from the site to a transaction you send yourself. Every step links to chain data you can check without trusting us.
 

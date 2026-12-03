@@ -28,7 +28,7 @@ Every number we publish carries one of these labels: LIVE, BACKTEST, BASELINE, S
 
 | What | Where |
 | --- | --- |
-| Judge guide (5 minutes) | [docs/JUDGE.md](docs/JUDGE.md) |
+| Judge guide (6 minutes) | [docs/JUDGE.md](docs/JUDGE.md) |
 | Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Evidence table | [docs/PROOF.md](docs/PROOF.md) |
 | Threat model | [docs/THREAT.md](docs/THREAT.md) |
