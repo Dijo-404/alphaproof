@@ -14,6 +14,7 @@ const items = [
   { href: "/verify", name: "Verify", d: "M3.5 9.5l3.5 3.5 7.5-8" },
   { href: "/agent", name: "Agent", d: "M3 4h12v8H8l-3 3v-3H3z" },
   { href: "/model", name: "Model", d: "M3 15V9M7.5 15V5M12 15v-4M16 15V3" },
+  { href: "/signals", name: "Signals", d: "M3 5h12v8H3zM3 8h12M6 11h2" },
 ];
 
 function Icon({ d }: { d: string }) {

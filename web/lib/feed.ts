@@ -139,4 +139,4 @@ export async function feed(): Promise<Feed> {
   }
 }
 
-export const REASONS: Record<number, string> = { 1: "gap under 10 bps", 2: "inside the abstain band", 3: "features unavailable" };
+export const REASONS: Record<number, string> = { 1: "gap under 10 bps", 2: "inside the abstain band", 3: "features unavailable", 4: "news risk event (Firecrawl + Laya)" };
