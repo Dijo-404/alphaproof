@@ -22,9 +22,10 @@ HSP runs an MCP server at `https://mcp-qa.hashkeymerchant.com/` (Streamable HTTP
 An agent cannot do these. They need accounts, keys or funds.
 
 1. **IP allowlist.** HSP only answers allowlisted IPs. Send HSP the egress IP of the VM that runs the seller and of the machine that runs `pay.mjs`. Calls from any other IP fail.
-2. **Wallet login.** Log in to HSP with the team wallet to set up the merchant. Its name goes in `HSP_MERCHANT`.
-3. **Approvals.** The payer wallet must approve the payment token for HSP by hand. `pay.mjs` never sends approvals.
-4. **Funding.** Fund the payer wallet with the payment token and gas on the network that `get_chain_config` names. `pay.mjs` never funds anything.
+2. **Wallet login.** Log in to HSP with the team wallet to set up the merchant. Its name goes in `HSP_MERCHANT`. Log in the payer too: an OKX Agentic Wallet, or a burner wallet whose key goes in `PAYER_KEY`.
+3. **Approvals.** The payer wallet must approve the payment token for HSP by hand (Permit2 or EIP-3009, whichever `prepare_payment` asks for). `pay.mjs` never sends approvals.
+4. **Funding.** Fund the payer wallet with the test payment token and gas on the network that `get_chain_config` names. `pay.mjs` never funds anything.
+5. **News gate on the VM.** Put `FIRECRAWL_API_KEY` and `NEWS_GATE=../model/data/news.json` in `keeper/.env`. Run `python3 -m venv model/.venv && model/.venv/bin/pip install -r model/requirements.txt` (this installs `laya`; the model downloads about 808 MB on first run). Then `cd keeper && pm2 start pm2.config.cjs && pm2 save`.
 
 ## Environment
 
@@ -37,7 +38,7 @@ Keys live only in local `.env` files, which git ignores. Never paste them into l
 | `PAYER_KEY` | `scripts/pay.mjs` (buyer) | Private key that signs the EIP-712 mandate |
 | `NEXT_PUBLIC_SIGNAL_URL` | web | Public seller URL shown on `/signals`; unset shows NOT LIVE YET |
 | `FIRECRAWL_API_KEY` | model (news gate) | Firecrawl search key |
-| `NEWS_OUT`, `NEWS_EVERY_MIN` | model (news gate) | Gate JSON path and loop interval in minutes (default 30) |
+| `NEWS_OUT`, `NEWS_EVERY_MIN` | model (news gate) | Gate JSON path (under pm2 it defaults to `NEWS_GATE`, so both sides use one file) and loop interval in minutes (default 30) |
 | `NEWS_GATE` | keeper | Path to the gate JSON; unset leaves the keeper unchanged |
 
 The full lists are in the `.env.example` files.

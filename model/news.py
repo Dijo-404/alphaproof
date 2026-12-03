@@ -12,7 +12,7 @@ import requests
 SEARCH = "https://api.firecrawl.dev/v2/search"
 QUERY = "HashKey HSK"
 MODEL = "convaiinnovations/laya"
-OUT = Path(os.environ.get("NEWS_OUT", Path(__file__).parent / "data" / "news.json"))
+OUT = Path(os.environ.get("NEWS_OUT") or Path(__file__).parent / "data" / "news.json")
 QUESTIONS = {
     "regime": {
         "type": "choice",
@@ -97,7 +97,9 @@ def canonical(g: dict) -> str:
 def run(path: Path = OUT) -> str:
     body = canonical(gate())
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(body + "\n")
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(body + "\n")
+    os.replace(tmp, path)
     digest = hashlib.sha256(body.encode()).hexdigest()
     print(f"news gate {path} sha256 {digest}")
     return digest

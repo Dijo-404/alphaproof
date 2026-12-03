@@ -1,5 +1,3 @@
-const path = require("node:path");
-
 module.exports = {
   apps: [
     {
@@ -24,9 +22,9 @@ module.exports = {
     },
     {
       name: "alphaproof-news",
-      cwd: path.join(__dirname, "../model"),
+      cwd: __dirname,
       script: "sh",
-      args: ["-c", ". ../keeper/.env; export FIRECRAWL_API_KEY NEWS_EVERY_MIN NEWS_OUT; P=.venv/bin/python; [ -x $P ] || P=python3; exec $P news.py"],
+      args: ["-c", ". ./.env; NEWS_OUT=${NEWS_OUT:-$NEWS_GATE}; export FIRECRAWL_API_KEY NEWS_EVERY_MIN NEWS_OUT; P=../model/.venv/bin/python; [ -x $P ] || P=python3; exec $P ../model/news.py"],
       interpreter: "none",
       autorestart: true,
       restart_delay: 60000,

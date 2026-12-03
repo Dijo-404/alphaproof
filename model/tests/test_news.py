@@ -148,6 +148,7 @@ def test_run_writes_canonical_and_hash(firecrawl, monkeypatch, tmp_path, capsys)
     assert body == json.dumps(json.loads(body), sort_keys=True, separators=(",", ":"))
     assert digest == hashlib.sha256(body.encode()).hexdigest()
     assert digest in capsys.readouterr().out
+    assert [p.name for p in path.parent.iterdir()] == ["news.json"]
 
 
 def test_fixture_shape():

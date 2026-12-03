@@ -58,6 +58,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Track 2 integration: the pm2 news app writes the gate where `NEWS_GATE` points (same cwd as the keeper), `model/news.py` writes it atomically and treats an empty `NEWS_OUT` as unset, and `docs/HSP.md` lists the payer wallet and news gate VM steps (#38).
 - HSP buyer shows a failed resume check before asking to sign; the pm2 news app uses `model/.venv` python when present and gets only `FIRECRAWL_API_KEY`, `NEWS_EVERY_MIN` and `NEWS_OUT` from `keeper/.env`, not the private keys (#38).
 - Signal seller serves only orders it created, checks the payment recipient, and hides upstream errors from clients (#38).
 - `model/news.py`: the Firecrawl key is stripped before use and masked in the gate `error` field, so a key with a stray newline can no longer be written into the gate JSON (#36).
