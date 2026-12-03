@@ -1,5 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isAddress, type Hex } from "viem";
@@ -92,12 +93,34 @@ export async function connect(url = process.env.MCP_URL?.trim() || MCP_URL) {
   return { call: await tools(client), close: () => client.close() };
 }
 
-export async function order(call: Call, merchant: string, payTo: string) {
-  const { network, token } = await call("get_chain_config", {});
-  if (!network || !token) throw new Error("get_chain_config gave no network or token");
+export type Asset = { network: string; chain_id: number; token: string; coin: string; protocol: string };
+
+export function asset(cfg: any, chainId = Number(process.env.HSP_CHAIN_ID || 133)): Asset {
+  const net = (cfg?.networks ?? []).find((n: any) => n.chain_id === chainId);
+  const toks = (cfg?.tokens ?? []).filter((t: any) => t.chain_id === chainId);
+  const tok = toks.find((t: any) => t.payment_protocol === "eip3009") ?? toks[0];
+  if (!net?.name || !tok?.address) throw new Error(`get_chain_config has no network or token for chain ${chainId}`);
+  return { network: net.name, chain_id: chainId, token: tok.address, coin: tok.symbol, protocol: tok.payment_protocol };
+}
+
+export async function order(call: Call, merchant: string, payTo: string, id = randomUUID()) {
+  const a = asset(await call("get_chain_config", {}));
+  const usd = (label: string) => ({ label, amount: { currency: "USD", value: "1.00" } });
   const cart_mandate = {
-    amount: { currency: "USD", value: 1 },
-    method_data: [{ supported_methods: ["https://www.x402.org/"], data: { x402Version: 2, network, token } }],
+    contents: {
+      id: `ORDER-${id}`,
+      user_cart_confirmation_required: true,
+      cart_expiry: new Date(Date.now() + 30 * 60_000).toISOString(),
+      payment_request: {
+        method_data: [
+          {
+            supported_methods: "https://www.x402.org/",
+            data: { x402Version: 2, network: a.network, chain_id: a.chain_id, contract_address: a.token, pay_to: payTo, coin: a.coin },
+          },
+        ],
+        details: { id: `PAY-${id}`, display_items: [usd("AlphaProof signal")], total: usd("Total") },
+      },
+    },
   };
   return call("create_order", { merchant_name: merchant, pay_to: payTo, cart_mandate }) as Promise<
     Ref & { payment_url?: string }
@@ -216,9 +239,9 @@ export async function pay(call: Call, ref: Ref, merchant: string, who: Payer, io
   if (SENT.includes(before?.status)) {
     show({ step: "resume", status: before.status, note: "payment already submitted, polling only" });
   } else {
-    const chain = await call("get_chain_config", {});
+    const chain = asset(await call("get_chain_config", {}));
     for (;;) {
-      const q = await call("prepare_payment", { ...ref, payer: who.address, payer_address: who.address });
+      const q = await call("prepare_payment", { ...ref, payer: who.address, protocol: chain.protocol });
       const eip712 = typeof q.eip712 === "string" ? JSON.parse(q.eip712) : q.eip712;
       const view = {
         label: LABEL,

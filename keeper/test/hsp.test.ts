@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { verifyTypedData } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import {
+  asset,
   check,
   expired,
   limits,
@@ -31,19 +32,9 @@ const str: Schema = { type: "string" };
 
 const SCHEMAS: Record<string, Schema> = {
   get_chain_config: obj({}),
-  create_order: obj(
-    {
-      merchant_name: str,
-      pay_to: str,
-      cart_mandate: obj({
-        amount: obj({ currency: str, value: { type: "number" } }),
-        method_data: { type: "array", items: obj({ supported_methods: { type: "array", items: str }, data: obj({ x402Version: { type: "integer" }, network: str, token: str }) }) },
-      }),
-    },
-    ["merchant_name", "pay_to", "cart_mandate"],
-  ),
+  create_order: obj({ merchant_name: str, pay_to: str, cart_mandate: { type: "object" } }, ["merchant_name", "pay_to", "cart_mandate"]),
   get_order: obj({ flow_id: str }),
-  prepare_payment: obj({ flow_id: str, payer_address: str }, ["flow_id"]),
+  prepare_payment: obj({ flow_id: str, payer: str, protocol: str }, ["flow_id", "payer", "protocol"]),
   finalize_payment: obj({ signature: str, payment_payload: {}, payment_mandate_contents: {}, cart_hash: str }, ["signature", "cart_hash"]),
   estimate_fee: obj({ flow_id: str }),
   submit_payment: obj({ payment_mandate_json: {} }, ["payment_mandate_json"]),
@@ -53,6 +44,14 @@ const SCHEMAS: Record<string, Schema> = {
 const TOKEN = "0x0000000000000000000000000000000000000abc";
 const PAY_TO = "0x0000000000000000000000000000000000000002";
 const CHAIN = { network: "hashkey-testnet", token: TOKEN };
+const CONFIG = {
+  networks: [{ chain_id: 97, name: "bsc-testnet" }, { chain_id: 133, name: "hashkey-testnet" }],
+  tokens: [
+    { chain_id: 97, address: PAY_TO, symbol: "USDC", payment_protocol: "eip3009" },
+    { chain_id: 133, address: "0x0000000000000000000000000000000000000def", symbol: "USDT", payment_protocol: "permit2" },
+    { chain_id: 133, address: TOKEN, symbol: "USDC", payment_protocol: "eip3009" },
+  ],
+};
 
 const EIP712 = {
   domain: { name: "USDC", version: "2", chainId: 133, verifyingContract: TOKEN },
@@ -142,27 +141,40 @@ describe("tools", () => {
   });
 
   it("refuses nested fields and types the schema does not list", () => {
-    expect(() => check(SCHEMAS.create_order, { merchant_name: "m", pay_to: "0x", cart_mandate: { amount: {}, extra: 1 } }, "o")).toThrow(/extra: not in the live schema/);
+    expect(() => check(obj({ cart: obj({ amount: obj({}) }) }), { cart: { amount: {}, extra: 1 } }, "o")).toThrow(/o.cart.extra: not in the live schema/);
     expect(() => check(SCHEMAS.create_order, { merchant_name: 1, pay_to: "0x", cart_mandate: {} }, "o")).toThrow(/wants string, got integer/);
   });
 });
 
 describe("seller", () => {
-  it("builds a 1 USD x402 order from get_chain_config", async () => {
+  it("builds a 1 USD x402 order for the chain 133 eip3009 token", async () => {
     const m = mock({
-      get_chain_config: () => ({ network: "hashkey-testnet", token: "0xusdc" }),
+      get_chain_config: () => CONFIG,
       create_order: () => ({ flow_id: "f1", payment_request_id: "r1", payment_url: "https://pay" }),
     });
-    const o = await order(await tools(m.client), "AlphaProof", "0x0000000000000000000000000000000000000002");
+    const o = await order(await tools(m.client), "AlphaProof", PAY_TO, "abc");
     expect(o.flow_id).toBe("f1");
-    expect(m.calls[1].args).toEqual({
-      merchant_name: "AlphaProof",
-      pay_to: "0x0000000000000000000000000000000000000002",
-      cart_mandate: {
-        amount: { currency: "USD", value: 1 },
-        method_data: [{ supported_methods: ["https://www.x402.org/"], data: { x402Version: 2, network: "hashkey-testnet", token: "0xusdc" } }],
+    const { merchant_name, pay_to, cart_mandate } = m.calls[1].args;
+    expect([merchant_name, pay_to]).toEqual(["AlphaProof", PAY_TO]);
+    const c = cart_mandate.contents;
+    expect(c.id).toBe("ORDER-abc");
+    expect(Date.parse(c.cart_expiry)).toBeGreaterThan(Date.now());
+    expect(c.payment_request.method_data).toEqual([
+      {
+        supported_methods: "https://www.x402.org/",
+        data: { x402Version: 2, network: "hashkey-testnet", chain_id: 133, contract_address: TOKEN, pay_to: PAY_TO, coin: "USDC" },
       },
+    ]);
+    expect(c.payment_request.details).toEqual({
+      id: "PAY-abc",
+      display_items: [{ label: "AlphaProof signal", amount: { currency: "USD", value: "1.00" } }],
+      total: { label: "Total", amount: { currency: "USD", value: "1.00" } },
     });
+  });
+
+  it("refuses a chain config without the chain", () => {
+    expect(() => asset(CONFIG, 177)).toThrow(/no network or token for chain 177/);
+    expect(asset(CONFIG)).toMatchObject({ token: TOKEN, protocol: "eip3009" });
   });
 
   it("serves the call only on a safe status with verified attribution", () => {
@@ -175,7 +187,7 @@ describe("seller", () => {
 
 describe("buyer", () => {
   const who = payer(KEY);
-  const buy = (h: Record<string, (a: any) => unknown>) => mock({ get_chain_config: () => CHAIN, ...h });
+  const buy = (h: Record<string, (a: any) => unknown>) => mock({ get_chain_config: () => CONFIG, ...h });
 
   it("signs nothing without a typed yes", async () => {
     const m = buy({ prepare_payment: () => quote(), query_payment: () => ({}) });
@@ -304,7 +316,7 @@ describe("spend guard", () => {
     const l = lim({ dayMax: 1_500_000n });
     const sign = vi.spyOn(who, "sign");
     const run = (answers: string[]) => {
-      const m = mock({ get_chain_config: () => CHAIN, prepare_payment: () => quote(), finalize_payment: () => ({ payment_mandate_json: "{}" }), query_payment: () => ({}) });
+      const m = mock({ get_chain_config: () => CONFIG, prepare_payment: () => quote(), finalize_payment: () => ({ payment_mandate_json: "{}" }), query_payment: () => ({}) });
       return tools(m.client).then((call) => pay(call, { flow_id: "f1" }, "AlphaProof", who, io(answers).io, l));
     };
     expect((await run(["yes", "no"])).status).toBe("stopped-before-submit");
@@ -325,7 +337,7 @@ describe("spend guard", () => {
   it("shows only the first 10 chars of a signature", async () => {
     const sig = `0x${"ab".repeat(65)}`;
     expect(mask({ s: sig, j: JSON.stringify({ signature: sig }) })).toEqual({ s: "0xabababab", j: JSON.stringify({ signature: "0xabababab" }) });
-    const m = mock({ get_chain_config: () => CHAIN, prepare_payment: () => quote(), finalize_payment: (a) => ({ payment_mandate_json: JSON.stringify({ sig: a.signature }) }), query_payment: () => ({}) });
+    const m = mock({ get_chain_config: () => CONFIG, prepare_payment: () => quote(), finalize_payment: (a) => ({ payment_mandate_json: JSON.stringify({ sig: a.signature }) }), query_payment: () => ({}) });
     const t = io(["yes", "no"]);
     await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io, lim());
     const full = m.calls.find((c) => c.name === "finalize_payment")!.args.signature;

@@ -64,6 +64,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Web landing: copy renders at once (loader caps at 1.2 s and gates only the 3D), floating pill topbar with one brass "Open the record", record cards read "UP > 10 TICKS" with P(MOVE > K), focus falloff and a brass frame on the front card, caption plus Older/Newer scrub and a keyboard list of records, stacked sticky How-it-works cards, mono limit grid, LIVE scoreboard strip, brass trust strip and a footer ticker; three.js now survives missing WebGL, disposes its context and renders on demand; global brass primary buttons, mono figures, thin scrollbar and `app/error.tsx` (#35).
 
 ### Fixed
+- HSP seller order and buyer payment now match the live MCP schema: chain 133 USDC (eip3009) from `get_chain_config`, x402 `CartMandate` contents, `prepare_payment` protocol.
 
 - Agent risk chat re-reads the vault and the wallet chain right before signing and sends nothing if the params changed since the reply, so an old setParams cannot undo a newer tighter value (#44).
 - README: add the missing "Hackathon requirements" section (submission and Track 1 rows with honest status labels) and retake the `/agent` screenshot with the tighten-only risk chat (#45).
