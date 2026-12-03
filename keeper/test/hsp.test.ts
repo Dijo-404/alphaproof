@@ -260,6 +260,7 @@ describe("spend guard", () => {
     expect(refusal(q({ pay_to: PAY_TO }), permit, { chain_id: 133, token: { address: TOKEN } }, lim())).toBeUndefined();
     expect(refusal(q({ pay_to: PAY_TO }), { ...permit, domain: { ...permit.domain, verifyingContract: TOKEN } }, CHAIN, lim())).toMatch(/not Permit2/);
     expect(refusal(q({ pay_to: PAY_TO }), { ...permit, message: { ...permit.message, permitted: { token: PAY_TO, amount: "1000000" } } }, CHAIN, lim())).toMatch(/permitted token/);
+    expect(refusal(q({ pay_to: PAY_TO }), { ...permit, message: { ...permit.message, spender: "0x0000000000000000000000000000000000000003" } }, CHAIN, lim())).toMatch(/not in PAY_TO_ALLOW/);
   });
 
   it("refuses a total over MAX_PAY_RAW", () => {

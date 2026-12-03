@@ -173,7 +173,7 @@ export function refusal(q: any, eip712: any, chain: any, lim: Limits, now = Date
   if (total > lim.maxRaw) return `token_total_raw ${total} is over MAX_PAY_RAW ${lim.maxRaw}`;
   if (spent(lim.state) + total > lim.dayMax) return `token_total_raw ${total} would pass MAX_PAY_RAW_PER_DAY ${lim.dayMax}`;
   const m = eip712?.message ?? {};
-  const to = [q.pay_to, m.to, m.payTo].filter((a) => a !== undefined);
+  const to = [q.pay_to, m.to, m.payTo, m.spender].filter((a) => a !== undefined);
   if (!to.length || !to.every((a) => lim.allow.some((b) => same(a, b)))) return `pay_to ${to.join(", ") || "missing"} is not in PAY_TO_ALLOW`;
   const token = typeof chain?.token === "string" ? chain.token : chain?.token?.address;
   const id = Number(chain?.chain_id ?? chain?.chainId ?? /^eip155:(\d+)$/.exec(String(chain?.network))?.[1] ?? CHAINS[String(chain?.network)]);

@@ -14,8 +14,8 @@ then fetches that call's PredictionLog id from the seller so you can check it on
   --help          show this text
 
 Asks for a typed "yes" before signing and again before submitting.
-Refuses to sign a quote over MAX_PAY_RAW, past MAX_PAY_RAW_PER_DAY (keeper/dist/spend.json), to a pay_to outside
-PAY_TO_ALLOW, with a chain, token, amount or type that does not match get_chain_config, or past its expiry.
+Refuses to sign a quote over MAX_PAY_RAW, past MAX_PAY_RAW_PER_DAY (keeper/dist/spend.json), to a pay_to (or permit2
+spender) outside PAY_TO_ALLOW, with a chain, token, amount or type that does not match get_chain_config, or past its expiry.
 Never approves tokens and never funds the wallet: those are human steps.
 env: PAYER_KEY (test burner, read from env only), MAX_PAY_RAW, MAX_PAY_RAW_PER_DAY, PAY_TO_ALLOW (required),
      MCP_URL (default https://mcp-qa.hashkeymerchant.com/), HSP_MERCHANT`;
