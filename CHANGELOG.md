@@ -61,6 +61,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Safety table rows on `/signals` and in the README: the news gate can only make the keeper hold back (a failed gate means no gate, not a stop), and the audit log covers keeper sends, not every action (#43).
 - Keeper safety layer: the kill switch and budget are checked right before the send (after the simulation, not before it), a tx counts toward `MAX_TX_PER_DAY` before it is broadcast, a failed broadcast is audited, and `verifyAudit` reports a `null` line instead of throwing (#40).
 - HSP buyer also checks the permit2 `spender` against `PAY_TO_ALLOW`, since the unsigned `pay_to` does not bind who can pull the tokens (#41).
 - HSP buyer refuses a quote with a missing or unreadable `quote_expires_at`, and reads unix-second strings, instead of signing with no expiry check (#41).

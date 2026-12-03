@@ -137,10 +137,10 @@ Each layer, where it is enforced and its status (also on [/signals](https://alph
 | Every transaction is simulated before it is sent | KEEPER | NOT LIVE YET |
 | Kill switch stops all sends | KEEPER | NOT LIVE YET |
 | Daily transaction and gas budgets | KEEPER | NOT LIVE YET |
-| Hash-chained audit log of every action | KEEPER | NOT LIVE YET |
+| Hash-chained audit log of every keeper send | KEEPER | NOT LIVE YET |
 | Spend cap, recipient allowlist, typed yes twice | HSP BUYER | NOT LIVE YET |
 | Rate limit on orders | SELLER | NOT LIVE YET |
-| Scraped news is sanitized and fails closed | NEWS GATE | NOT LIVE YET |
+| Scraped news is sanitized and can only make the keeper hold back | NEWS GATE | NOT LIVE YET |
 
 ## License
 

@@ -25,10 +25,10 @@ const safety: [string, string, boolean][] = [
   ["Every transaction is simulated before it is sent", "KEEPER", false],
   ["Kill switch stops all sends", "KEEPER", false],
   ["Daily transaction and gas budgets", "KEEPER", false],
-  ["Hash-chained audit log of every action", "KEEPER", false],
+  ["Hash-chained audit log of every keeper send", "KEEPER", false],
   ["Spend cap, recipient allowlist, typed yes twice", "HSP BUYER", false],
   ["Rate limit on orders", "SELLER", false],
-  ["Scraped news is sanitized and fails closed", "NEWS GATE", false],
+  ["Scraped news is sanitized and can only make the keeper hold back", "NEWS GATE", false],
 ];
 
 export default async function Signals() {
