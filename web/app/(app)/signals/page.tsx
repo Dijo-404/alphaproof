@@ -123,7 +123,7 @@ export default async function Signals() {
                 </div>
               </dl>
             ) : (
-              <p className="empty">The seller is not deployed yet. It needs HSP to allowlist its IP.</p>
+              <p className="empty">The seller is not deployed yet. HSP has allowlisted the VM IP.</p>
             )}
             <p className="caption">
               Pay from a terminal with <code>node scripts/pay.mjs</code>. It asks for a typed yes before it signs and before it submits.

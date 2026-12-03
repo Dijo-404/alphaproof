@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import {
   bytesToBigInt,
   parseEventLogs,
@@ -16,6 +16,7 @@ import { gateAbstains, readGate } from "./gate.js";
 import { budgetFrom, checkEnvFile, errorName, EXEMPT, gasReserve, killed, overBudget, pinChain, preflight, redact } from "./guard.js";
 import { DIR, featuresHash, predHash } from "./hash.js";
 import { loadModel } from "./model.js";
+import { toReveal } from "./reveal.js";
 import type { Features } from "./types.js";
 
 const evidence = new URL("../../evidence/", import.meta.url);
@@ -23,6 +24,7 @@ const RESOLVE_GRACE = 15n;
 let cursor = 0n;
 let queue: Promise<unknown> = Promise.resolve();
 let historyMin = 0;
+const revealed = new Set<string>();
 const budget = budgetFrom(readAudit(cfg.auditFile), Date.now());
 
 function log(msg: string) {
@@ -213,6 +215,13 @@ async function housekeeping() {
       if (!(await send(cfg.log, logAbi, "resolve", [cursor]))) break;
     }
     cursor++;
+  }
+  const commits = new URL("commits.jsonl", evidence);
+  if (!existsSync(commits)) return;
+  for (const r of toReveal(readFileSync(commits, "utf8"), cfg.network, cursor, revealed)) {
+    log(`reveal ${r.id}`);
+    const receipt = await send(cfg.log, logAbi, "reveal", [r.id, r.modelHash, r.featuresHash, r.nonce]);
+    if (receipt) record({ revealed: r.id.toString(), tx: receipt.transactionHash });
   }
 }
 

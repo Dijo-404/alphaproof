@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- Keeper reveals each committed call after it resolves: `keeper/src/reveal.ts` reads `evidence/commits.jsonl`, sends `reveal(id, modelHash, featuresHash, nonce)` through the guarded send path once per id, and records `{ revealed, tx }` so a restart does not reveal twice (#46).
 - Tighten-only risk chat on `/agent`: `set cap|cooldown|min p|stop|slippage|twap|ref|ref age|loss cap|trades N` and `pause` are checked by `web/lib/risk.ts` against the current params (looser values and `unpause` are REFUSED with the rule), simulated as `setParams`/`pause` from `owner()`, then sent only after the owner signs in the wallet, with the rail re-read and the changed row lit; `risk`, `position` and `pnl` (summed `PositionClosed` P&L and recent `TradeExecuted`/`PositionClosed` events, LIVE (TESTNET) on chain 133) commands and chips (#44).
 - Safety layers table on `/signals` (each layer, where it is enforced, LIVE (TESTNET) for on-chain vault rules, NOT LIVE YET otherwise), an `/agent` link to it, and the same table in the README Safety section (#43).
 - Keeper safety layer: simulate every write at the latest block and skip on revert, kill switch (`KILL=1` or `KILL_FILE`, default `keeper/STOP`), per-UTC-day `MAX_TX_PER_DAY` and `MAX_GAS_WEI_PER_DAY` caps, chain ID and contract code pin at start, refuse a group- or world-readable `keeper/.env`, hash-chained `evidence/audit.jsonl` (`AUDIT_FILE`) with `verifyAudit`, and key/secret redaction in logs (#40).
@@ -55,6 +56,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
+- README and PROOF status rows: real vault swaps are LIVE (TESTNET) (23 `TradeExecuted`, 11 `PositionClosed` on chain 133), DoraHacks BUIDL submitted, HSP IP allowlisted (#46).
 - README restyled: centered banner, judge line, anchor nav, live links, badges, YouTube demo poster, Judging in two minutes, architecture image, Proof tables with tx links, What's real status table, and real screenshots of `/verify` MATCH, `/agent` refusal and `/signals` in `docs/media/readme/` (#45).
 - Web `/login`: split layout with a 3D access-record card that previews the chosen mode, brass primary option, guest first with a "Get a wallet" link when no browser wallet is found, reserved wallet status line, pending state on both options, back link, block/UTC HUD and trust list (#35).
 - Web shell: dashboard has no sideways scroll at 390px, a pixel chart with fitted ticks and an abstention lane, counters that never show interim values, a sample-size note instead of "vs 0.0000", a brass "Verify these numbers" action, an All/Calls/Abstentions filter, a loading skeleton, and a sidebar with a block/UTC HUD, brass active rule, scrim drawer with Escape, and route fades that respect reduced motion (#35).
