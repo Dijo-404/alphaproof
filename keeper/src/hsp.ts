@@ -19,7 +19,7 @@ export const TOOLS = [
 ] as const;
 export const SAFE = ["payment-safe", "payment-finalized"];
 export const SENT = ["payment-submitted", "payment-verified", "payment-processing", "payment-included", ...SAFE];
-export const LABEL = "NOT LIVE YET";
+export const LABEL = "LIVE (TESTNET)";
 export const PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
 const CHAINS: Record<string, number> = { "hashkey-testnet": 133, hashkey: 177, "hashkey-mainnet": 177 };
 

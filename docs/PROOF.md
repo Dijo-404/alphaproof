@@ -15,7 +15,7 @@ Labels:
 
 ## Evidence
 
-All rows below run on HSK testnet, chain 133, explorer `testnet-explorer.hskchain.net`. Gate G2 fell back to testnet, so nothing here is on mainnet.
+All rows below run on HSK testnet, chain 133, explorer `testnet-explorer.hskchain.net`, except the HSP payment at 11:53 Dec 3, which settled on Base Sepolia (chain 84532). Gate G2 fell back to testnet, so nothing here is on mainnet.
 
 | Time (IST) | What | Link | Label |
 | --- | --- | --- | --- |
@@ -40,6 +40,7 @@ All rows below run on HSK testnet, chain 133, explorer `testnet-explorer.hskchai
 | 09:53–10:00 Dec 3 | News gate on the VM: `alphaproof-news` runs Firecrawl every 30 min and writes the gate file; the keeper logs `GATE regime none risk_event false` each cycle (no HashKey news in the last day, so Laya was not called). Laya smoke test on the same VM: regime calm, calm 0.65, risk-off 0.22, risk-on 0.13 (UNCALIBRATED), 188 s on CPU | none: the lines are in `pm2 logs` on the VM | TESTNET |
 | 10:00 Dec 3 | `scoreboard()`: 101 commits, 15 abstentions, 94 resolved, 0 void, 0 hits, mean Brier 0.0731; 94 reveals, every one matched its committed hash (small sample, not evidence of skill) | [`PredictionLog`](https://testnet-explorer.hskchain.net/address/0x1c9605058078c35515c9CB0627C4Ca985b78c2Db) | LIVE (TESTNET) |
 | 11:25 Dec 3 | HSP seller on the VM creates a 1 USD x402 order through the live HSP MCP: merchant `Dijo S Benelen`, HSK testnet (chain 133) USDC by EIP-3009, flow `e6048c6e-056b-4d13-968e-e2b79ea7c989`. Creating an order moves no money; no order is paid yet | none: the order is in the seller receipts on the VM | NOT LIVE YET |
+| 11:53 Dec 3 | First HSP paid order: 1.0004 USDC from a burner to `0x45F6…11D5` on Base Sepolia (HSP lists Circle's test USDC there), `payment-safe` with `attribution_verified: true`, flow `d7d548b5-442c-4f89-a324-0e5b8cbbe583`. The receipt returned call 124, committed on HSK testnet 17 s after the payment block | [payment tx](https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee), [commit tx](https://testnet-explorer.hskchain.net/tx/0xfa8d3ec8c4cfaba3763e74254a0692c4ce74e13ee3b721fa0eec91056dcf2ff2), [evidence/hsp.md](../evidence/hsp.md) | TESTNET |
 | — | `PredictionLog` and `AgentVault` deployed on mainnet (chain 177) | none: burner addresses hold 0 HSK on chain 177 | NOT LIVE YET |
 
 ## Mainnet status

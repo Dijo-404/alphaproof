@@ -90,7 +90,7 @@ cast call 0xf394a032f37c87d3858Ac39Db9fe91F1272837C9 "observe(uint32[])(int56[],
 
 ## 6. `/signals` (30 s)
 
-Open [alphaproof.vercel.app/signals](https://alphaproof.vercel.app/signals). It shows the Track 2 flow: another agent pays 1 USD over HSP, gets the current committed call id and checks it on `/verify`. The payment path is NOT LIVE YET; it waits on HSP allowlisting our IP. The news gate count (abstentions with reason 4) is read from chain, LIVE (TESTNET). Details: [`docs/HSP.md`](HSP.md).
+Open [alphaproof.vercel.app/signals](https://alphaproof.vercel.app/signals). It shows the Track 2 flow: another agent pays 1 USD over HSP, gets the current committed call id and checks it on `/verify`. The payment path is LIVE (TESTNET): the first paid order settled on 3 Dec (1.0004 USDC on Base Sepolia), receipt in [`evidence/hsp.md`](../evidence/hsp.md). The news gate count (abstentions with reason 4) is read from chain, LIVE (TESTNET). Details: [`docs/HSP.md`](HSP.md).
 The Safety layers table below it lists each guard, where it is enforced, and whether it is LIVE (TESTNET) or NOT LIVE YET.
 
 ## What is not claimed

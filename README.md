@@ -46,7 +46,7 @@ No wallet and no keys needed. Everything runs on HSK testnet (chain 133).
 1. Open [/verify?auto=1](https://alphaproof.vercel.app/verify?auto=1). Your browser pulls every `PredictionLog` event, recomputes each outcome and Brier score, and compares the totals with `scoreboard()`. It shows MATCH or MISMATCH (LIVE (TESTNET)).
 2. Open [/agent](https://alphaproof.vercel.app/agent) and type `buy 50 usdt`. The vault refuses with `OverTradeCap` (SIMULATED from the keeper address against the real vault). The same refusal was also mined: [tx `0x5122...a404`](https://testnet-explorer.hskchain.net/tx/0x512288d1020a3a12b8e358e9ba6ce866b8b6520c701b16999154a853a055a404) (TESTNET). Then type `set cap 20`: the risk chat is tighten-only, so a looser cap is refused.
 3. Open the first commit on the explorer: [tx `0x3c50...58ef`](https://testnet-explorer.hskchain.net/tx/0x3c508074548bbc9ae19ceabb48300a70f3db97276336082c531ab8ea133458ef). The `PredictionCommitted` log holds the probability before the outcome (TESTNET).
-4. Open [/signals](https://alphaproof.vercel.app/signals) for Track 2: the paid signal flow (NOT LIVE YET), the current committed call and the news gate count read from chain (LIVE (TESTNET)), and the safety layers table.
+4. Open [/signals](https://alphaproof.vercel.app/signals) for Track 2: the paid signal flow (LIVE (TESTNET)), the current committed call and the news gate count read from chain (LIVE (TESTNET)), and the safety layers table.
 
 The full six-minute path, with a `resolve(id)` you send yourself, is in [docs/JUDGE.md](docs/JUDGE.md).
 
@@ -54,7 +54,7 @@ The full six-minute path, with a `resolve(id)` you send yourself, is in [docs/JU
 <tr>
 <td width="33%" valign="top"><a href="https://alphaproof.vercel.app/verify?auto=1"><img src="docs/media/readme/verify.png" alt="/verify showing MATCH"></a><br><b>/verify shows MATCH.</b><br>Screenshot at block 36,541,507 (3 Dec, 03:47 UTC): 92 committed, 86 resolved, deep TWAP check 10 of 10 pass, recomputed totals equal <code>scoreboard()</code>. LIVE (TESTNET).</td>
 <td width="33%" valign="top"><a href="https://alphaproof.vercel.app/agent"><img src="docs/media/readme/agent.png" alt="/agent refusing set cap 20 as looser and buy 50 usdt with OverTradeCap"></a><br><b>/agent gets refused.</b><br><code>set cap 20</code> is refused as looser than the 5 tUSDT cap (tighten-only), and <code>buy 50 usdt</code> is refused with <code>OverTradeCap</code>: above the 5 tUSDT trade size and the 10 tUSDT hard cap. SIMULATED; the vault limits beside it are read from chain, LIVE (TESTNET).</td>
-<td width="33%" valign="top"><a href="https://alphaproof.vercel.app/signals"><img src="docs/media/readme/signals.png" alt="/signals with the paid signal flow and the news gate"></a><br><b>/signals for Track 2.</b><br>Another agent pays 1 USD over HSP and gets the id of a call already on chain. Payment path NOT LIVE YET; current call and news gate count LIVE (TESTNET).</td>
+<td width="33%" valign="top"><a href="https://alphaproof.vercel.app/signals"><img src="docs/media/readme/signals.png" alt="/signals with the paid signal flow and the news gate"></a><br><b>/signals for Track 2.</b><br>Another agent pays 1 USD over HSP and gets the id of a call already on chain. Payment path, current call and news gate count LIVE (TESTNET).</td>
 </tr>
 </table>
 
@@ -66,7 +66,7 @@ From the [HSK Chain Seoul brief](https://dorahacks.io/hackathon/hskchainseoul/de
 | --- | --- | --- |
 | Original, built during the hackathon (Nov 20 to Dec 3, 2026) | [Git history](https://github.com/Dijo-404/alphaproof/commits/main) and [CHANGELOG.md](CHANGELOG.md) | Done |
 | Built on HSK Chain, Track 1 (AI Agent Trading) | `PredictionLog` and `AgentVault` on HSK testnet, chain 133 ([Proof](#proof)) | LIVE (TESTNET) |
-| Officially recommended products (bonus): HSP | [`keeper/src/hsp.ts`](keeper/src/hsp.ts), [`keeper/src/sell.ts`](keeper/src/sell.ts), [`scripts/pay.mjs`](scripts/pay.mjs), [docs/HSP.md](docs/HSP.md) | Built, NOT LIVE YET: no HSP payment has gone through |
+| Officially recommended products (bonus): HSP | [`keeper/src/hsp.ts`](keeper/src/hsp.ts), [`keeper/src/sell.ts`](keeper/src/sell.ts), [`scripts/pay.mjs`](scripts/pay.mjs), [docs/HSP.md](docs/HSP.md) | LIVE (TESTNET): first paid order settled on 3 Dec, receipt in [evidence/hsp.md](evidence/hsp.md) |
 | Officially recommended products (bonus): Chainlink CCIP, Supra | Not used. Supra feeds were stale on chain 177 at the 2 Dec fact check ([docs/ROADMAP.md](docs/ROADMAP.md)) | Not used |
 | Demo video | [youtu.be/YKIvFkbSVww](https://youtu.be/YKIvFkbSVww) | Published |
 | Git link | [github.com/Dijo-404/alphaproof](https://github.com/Dijo-404/alphaproof) | Done |
@@ -101,7 +101,7 @@ Live calls use the v0 BASELINE rule unless the walk-forward backtest shows Brier
 
 ### Track 2: paid signals
 
-NOT LIVE YET: no HSP payment has gone through.
+LIVE (TESTNET): the first paid order settled on 3 Dec at 11:53 IST. The buyer paid 1.0004 USDC on Base Sepolia ([payment tx](https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee)), HSP reported `payment-safe` with `attribution_verified: true`, and the seller returned call 124 ([commit tx](https://testnet-explorer.hskchain.net/tx/0xfa8d3ec8c4cfaba3763e74254a0692c4ce74e13ee3b721fa0eec91056dcf2ff2) on HSK testnet). Receipt: [evidence/hsp.md](evidence/hsp.md).
 
 Another agent pays 1 USD through HSP Agentic Payment and gets the id of the call AlphaProof has already committed on chain, then checks that id on `/verify`. The seller (`keeper/src/sell.ts`) only answers once `query_payment` reports `payment-safe` or `payment-finalized` with a verified merchant. The buyer CLI (`scripts/pay.mjs`) asks for a typed yes before it signs and before it submits. A news gate (Firecrawl search, Laya decisions, probabilities UNCALIBRATED) makes the keeper abstain with reason 4 on a risk event, so the skip is on chain. Flow, human steps and env vars: [docs/HSP.md](docs/HSP.md). Page: [/signals](https://alphaproof.vercel.app/signals).
 
@@ -157,7 +157,7 @@ Running on HSK testnet (chain 133). Mainnet (chain 177) waits on gas funding (#2
 | `/agent` refusals | **SIMULATED** | `simulateContract` from the keeper address against the real vault; nothing is sent |
 | Model v1 | **NOT LIVE YET** | BACKTEST shows no edge |
 | Real swaps through the vault, mock tUSDT/tWHSK | **LIVE (TESTNET)** | 24 swaps (`TradeExecuted`), 12 closed positions by 10:00 IST 3 Dec, first [tx](https://testnet-explorer.hskchain.net/tx/0x239404e9496becf1fa4e4013ea99d8e51f84dbd68eb94810246f768ab308663d) |
-| HSP paid signals (Track 2) | **NOT LIVE YET** | The seller creates 1 USD x402 orders on HSK testnet through the live HSP MCP; no paid order yet |
+| HSP paid signals (Track 2) | **LIVE (TESTNET)** | First paid order settled: 1.0004 USDC on Base Sepolia ([tx](https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee)), receipt returned call 124 committed on HSK testnet |
 | Reveals | **LIVE (TESTNET)** | the keeper reveals each call after it resolves ([`keeper/src/reveal.ts`](keeper/src/reveal.ts)); every committed hash matched, first [tx](https://testnet-explorer.hskchain.net/tx/0xcbe41609632e1d462fca8fcb665f831da37461bc83675b5992408d7b562c1091) |
 | `PredictionLog` and `AgentVault` on chain 177 | **NOT LIVE YET** | burner addresses hold 0 HSK |
 | Demo video | **Published** | [youtu.be/YKIvFkbSVww](https://youtu.be/YKIvFkbSVww) |
@@ -186,7 +186,7 @@ Each layer, where it is enforced and its status (also on [/signals](https://alph
 | Kill switch stops all sends | KEEPER | LIVE (TESTNET) |
 | Daily transaction and gas budgets | KEEPER | LIVE (TESTNET) |
 | Hash-chained audit log of every keeper send | KEEPER | LIVE (TESTNET) |
-| Spend cap, recipient allowlist, typed yes twice | HSP BUYER | NOT LIVE YET |
+| Spend cap, recipient allowlist, yes asked before sign and before submit | HSP BUYER | LIVE (TESTNET) |
 | Rate limit on orders | SELLER | NOT LIVE YET |
 | Scraped news is sanitized and can only make the keeper hold back | NEWS GATE | LIVE (TESTNET) |
 
@@ -237,7 +237,7 @@ All addresses and deploy txs are in [`deployments/testnet.json`](deployments/tes
 | `keeper/` | The only off-chain actor: commits, resolves, posts reference prices, trades, HSP seller (Node + viem) |
 | `web/` | Landing, `/dashboard`, `/verify`, `/agent`, `/model`, `/signals` (Next.js) |
 | `deployments/` | Deployed addresses and blocks |
-| `evidence/` | Refusal tx, `/verify` screenshot, HSP receipt placeholder |
+| `evidence/` | Refusal tx, `/verify` screenshot, HSP receipt of the first paid order |
 | `scripts/` | Chain fact check, terminal verify, HSP buyer and helper scripts |
 | `docs/` | Build doc, architecture, threat model, proof, model card, README images |
 

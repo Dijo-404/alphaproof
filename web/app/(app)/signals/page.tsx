@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EXPLORER, VAULT } from "@/lib/chain";
+import { EXPLORER, NETWORK, VAULT } from "@/lib/chain";
 import { feed, REASONS } from "@/lib/feed";
 import { Stamp, Tag } from "@/components/tag";
 
@@ -26,7 +26,7 @@ const safety: [string, string, boolean][] = [
   ["Kill switch stops all sends", "KEEPER", true],
   ["Daily transaction and gas budgets", "KEEPER", true],
   ["Hash-chained audit log of every keeper send", "KEEPER", true],
-  ["Spend cap, recipient allowlist, typed yes twice", "HSP BUYER", false],
+  ["Spend cap, recipient allowlist, yes asked before sign and before submit", "HSP BUYER", NETWORK === "TESTNET"],
   ["Rate limit on orders", "SELLER", false],
   ["Scraped news is sanitized and can only make the keeper hold back", "NEWS GATE", true],
 ];
@@ -43,15 +43,15 @@ export default async function Signals() {
         {f.board && <Stamp block={f.block} />}
       </div>
       <p className="lede narrow">
-        Another agent pays over HSP, the HashKey Settlement Platform, and gets the id of the call AlphaProof has already committed on chain. The call was public before the
-        payment, so the buyer can check it on <Link href="/verify">/verify</Link> instead of trusting us.
+        Another agent pays over HSP, the HashKey Settlement Platform, and gets the id of the call AlphaProof has already committed on chain. The call is on chain before the buyer
+        receives it and before its outcome is known, so the buyer can check it on <Link href="/verify">/verify</Link> instead of trusting us.
       </p>
 
       <section className="runlog" aria-label="Paid signal flow">
         <i className="runlog-rule" aria-hidden="true" />
         <div className="runlog-head">
           <span>Paid signal flow</span>
-          <Tag label="NOT LIVE YET" />
+          <Tag label={NETWORK === "TESTNET" ? "LIVE" : "NOT LIVE YET"} />
         </div>
         <ol>
           {flow.map(([label, tool]) => (
@@ -62,7 +62,17 @@ export default async function Signals() {
           ))}
         </ol>
       </section>
-      <p className="caption">No HSP payment has gone through yet. The tag changes once a real payment and its receipt are on record.</p>
+      <p className="caption">
+        First paid order on 3 Dec: 1.0004 USDC on Base Sepolia (
+        <a href="https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee" target="_blank" rel="noreferrer">
+          payment tx
+        </a>
+        ). HSP marked it <code>payment-safe</code> with a verified merchant, and the receipt returned call 124 (
+        <a href="https://testnet-explorer.hskchain.net/tx/0xfa8d3ec8c4cfaba3763e74254a0692c4ce74e13ee3b721fa0eec91056dcf2ff2" target="_blank" rel="noreferrer">
+          commit tx
+        </a>
+        ).
+      </p>
 
       <div className="split">
         <section className="panel">
@@ -123,7 +133,7 @@ export default async function Signals() {
                 </div>
               </dl>
             ) : (
-              <p className="empty">The seller runs on the VM and creates 1 USD HSP orders on HSK testnet. It is not public yet, and no order is paid yet.</p>
+              <p className="empty">The seller runs on the VM, whose IP HSP allowlisted, and is not public yet. Buyers run <code>pay.mjs</code> on that host.</p>
             )}
             <p className="caption">
               Pay from a terminal with <code>node scripts/pay.mjs</code>. It asks for a typed yes before it signs and before it submits.
@@ -185,7 +195,7 @@ export default async function Signals() {
             </tbody>
           </table>
         </div>
-        <p className="caption">On-chain rules hold even if the keeper key leaks. The keeper, HSP and news layers stay NOT LIVE YET until they run on real sends.</p>
+        <p className="caption">On-chain rules hold even if the keeper key leaks. The keeper and news layers run on HSK testnet sends and the HSP buyer on a Base Sepolia payment; the order rate limit is NOT LIVE YET.</p>
       </section>
     </div>
   );

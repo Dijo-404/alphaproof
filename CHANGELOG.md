@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- `HSP_CHAIN_ID` picks the chain of the HSP payment token (default 133; the VM uses 84532).
 - Keeper reveals each committed call after it resolves: `keeper/src/reveal.ts` reads `evidence/commits.jsonl`, sends `reveal(id, modelHash, featuresHash, nonce)` through the guarded send path once per id, and records `{ revealed, tx }` so a restart does not reveal twice (#46).
 - Tighten-only risk chat on `/agent`: `set cap|cooldown|min p|stop|slippage|twap|ref|ref age|loss cap|trades N` and `pause` are checked by `web/lib/risk.ts` against the current params (looser values and `unpause` are REFUSED with the rule), simulated as `setParams`/`pause` from `owner()`, then sent only after the owner signs in the wallet, with the rail re-read and the changed row lit; `risk`, `position` and `pnl` (summed `PositionClosed` P&L and recent `TradeExecuted`/`PositionClosed` events, LIVE (TESTNET) on chain 133) commands and chips (#44).
 - Safety layers table on `/signals` (each layer, where it is enforced, LIVE (TESTNET) for on-chain vault rules, NOT LIVE YET otherwise), an `/agent` link to it, and the same table in the README Safety section (#43).
@@ -56,6 +57,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
+- HSP paid signals marked LIVE (TESTNET) after the first paid order (1.0004 USDC on Base Sepolia, receipt in `evidence/hsp.md`).
 - README and PROOF status rows: real vault swaps are LIVE (TESTNET) (23 `TradeExecuted`, 11 `PositionClosed` on chain 133), DoraHacks BUIDL submitted, HSP IP allowlisted; reveals, the keeper safety layer and the news gate LIVE (TESTNET) after the VM update (#46).
 - README restyled: centered banner, judge line, anchor nav, live links, badges, YouTube demo poster, Judging in two minutes, architecture image, Proof tables with tx links, What's real status table, and real screenshots of `/verify` MATCH, `/agent` refusal and `/signals` in `docs/media/readme/` (#45).
 - Web `/login`: split layout with a 3D access-record card that previews the chosen mode, brass primary option, guest first with a "Get a wallet" link when no browser wallet is found, reserved wallet status line, pending state on both options, back link, block/UTC HUD and trust list (#35).

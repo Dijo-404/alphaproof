@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 
 const HELP = `usage: node --env-file=keeper/.env scripts/pay.mjs (--seller URL | --flow ID | --request ID) [--merchant NAME]
 
-Pays 1 USD (NOT LIVE YET, HSP QA) over HSP Agentic Payment for the current AlphaProof call,
+Pays 1 USD (LIVE (TESTNET), HSP QA) over HSP Agentic Payment for the current AlphaProof call,
 then fetches that call's PredictionLog id from the seller so you can check it on /verify.
 
   --seller URL    seller base URL; creates one order with POST /signal/order (never retried)
