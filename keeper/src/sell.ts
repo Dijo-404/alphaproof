@@ -29,6 +29,7 @@ function rows(file: URL): Record<string, any>[] {
 }
 
 const sold = new Map(rows(receipts).filter((r) => r.event === "paid").map((r) => [r.flow_id as string, r]));
+const issued = new Set(rows(receipts).filter((r) => r.event === "order").map((r) => r.flow_id as string));
 
 function receipt(row: Record<string, unknown>) {
   appendFileSync(receipts, JSON.stringify({ ts: new Date().toISOString(), network: cfg.network, ...row }) + "\n");
@@ -72,6 +73,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && path === "/signal/order") {
       const o = await order(await hsp(), merchant, payTo);
       receipt({ event: "order", flow_id: o.flow_id, payment_request_id: o.payment_request_id });
+      if (o.flow_id) issued.add(o.flow_id);
       return reply(res, 200, {
         flow_id: o.flow_id,
         payment_request_id: o.payment_request_id,
@@ -86,8 +88,10 @@ const server = createServer(async (req, res) => {
       const flow_id = m[1];
       const known = sold.get(flow_id);
       if (known) return reply(res, 200, known);
+      if (!issued.has(flow_id)) return reply(res, 404, { error: "unknown order" });
       const r = await (await hsp())("query_payment", { flow_id, expected_merchant_name: merchant });
       if (!paid(r)) return reply(res, 402, { flow_id, status: r.status, attribution_verified: r.attribution_verified ?? false });
+      if (String(r.payment?.to_pay_address ?? "").toLowerCase() !== payTo.toLowerCase()) return reply(res, 402, { flow_id, error: "recipient mismatch" });
       const row = { event: "paid", flow_id, status: r.status, paymentTx: r.payment?.tx_signature ?? null, prediction: await latest() };
       receipt(row);
       sold.set(flow_id, row);
@@ -96,7 +100,8 @@ const server = createServer(async (req, res) => {
     reply(res, 404, { error: "use POST /signal/order or GET /signal/:flow_id" });
   } catch (e) {
     mcp = undefined;
-    reply(res, 502, { error: e instanceof Error ? e.message : String(e) });
+    console.error(`${new Date().toISOString()} signal error`, e);
+    reply(res, 502, { error: "upstream error" });
   }
 });
 
