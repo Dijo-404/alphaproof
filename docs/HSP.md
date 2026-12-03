@@ -1,6 +1,6 @@
 # HSP paid signals (Track 2)
 
-Status: LIVE (TESTNET). The first paid order settled on 3 Dec at 11:53 IST: 1.0004 USDC on Base Sepolia ([payment tx](https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee)), `payment-safe` with `attribution_verified: true`, and the receipt returned call 124 ([commit tx](https://testnet-explorer.hskchain.net/tx/0xfa8d3ec8c4cfaba3763e74254a0692c4ce74e13ee3b721fa0eec91056dcf2ff2) on HSK testnet). Details: [evidence/hsp.md](../evidence/hsp.md).
+Status: LIVE (TESTNET). The first paid order settled on 3 Dec at 11:53 IST: 1.0004 USDC on Base Sepolia ([payment tx](https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee)), `payment-safe` with `attribution_verified: true`, and the receipt returned call 124, whose reveal later matched its committed hash ([commit tx](https://testnet-explorer.hskchain.net/tx/0xfa8d3ec8c4cfaba3763e74254a0692c4ce74e13ee3b721fa0eec91056dcf2ff2) on HSK testnet). Details: [evidence/hsp.md](../evidence/hsp.md).
 
 Another agent pays 1 USD through HSP Agentic Payment (HashKey Settlement Platform) and gets the id of the call AlphaProof has already committed to `PredictionLog`. The call is on chain before the buyer receives it and before its outcome is known, so the buyer checks it on `/verify` instead of trusting the seller. The page at `/signals` shows the same flow.
 

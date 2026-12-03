@@ -15,7 +15,7 @@ Status: LIVE (TESTNET). The first paid order settled on 3 Dec 2026. The predicti
 | Payment tx (`payment.tx_signature`) | [`0xd2303bb2…10eee`](https://sepolia.basescan.org/tx/0xd2303bb2eff59a9bace86ad833e5f232593a0bd3b097d7500ef7dee74ed10eee), block 66785581, 06:23:05 UTC. One USDC `Transfer` of 1000400 from the payer to `pay_to`, relayed by HSP `0x85Afd346143690AFbEc392524A8bae1e9ea8f500` | TESTNET |
 | PredictionLog id sold | 124, DOWN, `pBps` 500, horizon 1800 s | TESTNET |
 | Commit tx of that id | [`0xfa8d3ec8…f2ff2`](https://testnet-explorer.hskchain.net/tx/0xfa8d3ec8c4cfaba3763e74254a0692c4ce74e13ee3b721fa0eec91056dcf2ff2), block 36546173, 06:23:22 UTC | TESTNET |
-| `/verify` result | Pending: id 124 resolves and is revealed after 06:53 UTC | NOT LIVE YET |
+| `/verify` result | MATCH. Id 124 resolved as a miss (Brier 250000, recomputed by `scripts/verify.mjs`) and was [revealed](https://testnet-explorer.hskchain.net/tx/0x21e3a59c870f4905c83729d81af9f9f04433223130d5c61c556990bbed36c1a3) in block 36547105 (06:54:26 UTC); `keccak256` of the revealed model hash, features hash and nonce equals the committed `predHash` `0xb1f2efa3…7a8d`. Full log check from the deploy block: 139 committed, 133 resolved, totals MATCH | TESTNET |
 
 The seller returns the latest committed call at receipt time. Here that call was committed 17 s after the payment block, so the order bought a call that was on chain before the buyer saw it, not one that was public before the payment.
 
