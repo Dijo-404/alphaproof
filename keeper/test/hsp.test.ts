@@ -178,7 +178,7 @@ describe("buyer", () => {
   const buy = (h: Record<string, (a: any) => unknown>) => mock({ get_chain_config: () => CHAIN, ...h });
 
   it("signs nothing without a typed yes", async () => {
-    const m = buy({ prepare_payment: quote, query_payment: () => ({}) });
+    const m = buy({ prepare_payment: () => quote(), query_payment: () => ({}) });
     const sign = vi.spyOn(who, "sign");
     const t = io(["y"]);
     expect(await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io, lim())).toEqual({ status: "stopped-before-sign" });
@@ -188,7 +188,7 @@ describe("buyer", () => {
   });
 
   it("does not submit without a second yes", async () => {
-    const m = buy({ prepare_payment: quote, finalize_payment: () => ({ payment_mandate_json: "{}" }), query_payment: () => ({}) });
+    const m = buy({ prepare_payment: () => quote(), finalize_payment: () => ({ payment_mandate_json: "{}" }), query_payment: () => ({}) });
     expect((await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io(["yes", "no"]).io, lim())).status).toBe("stopped-before-submit");
     expect(m.names()).not.toContain("submit_payment");
   });
@@ -197,7 +197,7 @@ describe("buyer", () => {
     let finalizes = 0;
     let polls = 0;
     const m = buy({
-      prepare_payment: quote,
+      prepare_payment: () => quote(),
       finalize_payment: (a) => {
         if (++finalizes === 1) throw new Error("error 30043: quote expired");
         return { payment_mandate_json: JSON.stringify({ sig: a.signature }) };
@@ -235,7 +235,7 @@ describe("buyer", () => {
   });
 
   it("shows a failed resume check before asking to sign", async () => {
-    const m = buy({ prepare_payment: quote, query_payment: () => { throw new Error("rate limited"); } });
+    const m = buy({ prepare_payment: () => quote(), query_payment: () => { throw new Error("rate limited"); } });
     const t = io(["no"]);
     await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io, lim());
     expect(t.shown[0]).toMatchObject({ step: "resume-check", error: "query_payment: rate limited" });
@@ -284,6 +284,9 @@ describe("spend guard", () => {
 
   it("refuses an expired quote and an unknown primaryType", () => {
     expect(refusal(q({ quote_expires_at: Date.now() - 1 }), EIP712, CHAIN, lim())).toBe("quote expired");
+    expect(refusal(q({ quote_expires_at: String(Math.floor(Date.now() / 1000) - 1) }), EIP712, CHAIN, lim())).toBe("quote expired");
+    expect(refusal(q({ quote_expires_at: undefined }), EIP712, CHAIN, lim())).toMatch(/missing or unreadable/);
+    expect(refusal(q({ quote_expires_at: "soon" }), EIP712, CHAIN, lim())).toMatch(/missing or unreadable/);
     expect(refusal(q(), e({ primaryType: "Payment" }), CHAIN, lim())).toMatch(/primaryType Payment/);
   });
 
@@ -300,7 +303,7 @@ describe("spend guard", () => {
     const l = lim({ dayMax: 1_500_000n });
     const sign = vi.spyOn(who, "sign");
     const run = (answers: string[]) => {
-      const m = mock({ get_chain_config: () => CHAIN, prepare_payment: quote, finalize_payment: () => ({ payment_mandate_json: "{}" }), query_payment: () => ({}) });
+      const m = mock({ get_chain_config: () => CHAIN, prepare_payment: () => quote(), finalize_payment: () => ({ payment_mandate_json: "{}" }), query_payment: () => ({}) });
       return tools(m.client).then((call) => pay(call, { flow_id: "f1" }, "AlphaProof", who, io(answers).io, l));
     };
     expect((await run(["yes", "no"])).status).toBe("stopped-before-submit");
@@ -321,7 +324,7 @@ describe("spend guard", () => {
   it("shows only the first 10 chars of a signature", async () => {
     const sig = `0x${"ab".repeat(65)}`;
     expect(mask({ s: sig, j: JSON.stringify({ signature: sig }) })).toEqual({ s: "0xabababab", j: JSON.stringify({ signature: "0xabababab" }) });
-    const m = mock({ get_chain_config: () => CHAIN, prepare_payment: quote, finalize_payment: (a) => ({ payment_mandate_json: JSON.stringify({ sig: a.signature }) }), query_payment: () => ({}) });
+    const m = mock({ get_chain_config: () => CHAIN, prepare_payment: () => quote(), finalize_payment: (a) => ({ payment_mandate_json: JSON.stringify({ sig: a.signature }) }), query_payment: () => ({}) });
     const t = io(["yes", "no"]);
     await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io, lim());
     const full = m.calls.find((c) => c.name === "finalize_payment")!.args.signature;

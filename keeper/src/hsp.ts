@@ -112,8 +112,13 @@ export function done(status = ""): boolean {
   return SAFE.includes(status) || /failed|timeout/.test(status);
 }
 
+function when(at: unknown): number {
+  const n = typeof at === "number" || /^\d+$/.test(String(at)) ? Number(at) : NaN;
+  return Number.isFinite(n) ? (n < 1e12 ? n * 1000 : n) : Date.parse(String(at));
+}
+
 export function expired(at: unknown, now = Date.now()): boolean {
-  const ms = typeof at === "number" ? (at < 1e12 ? at * 1000 : at) : Date.parse(String(at));
+  const ms = when(at);
   return Number.isFinite(ms) && now >= ms;
 }
 
@@ -184,6 +189,7 @@ export function refusal(q: any, eip712: any, chain: any, lim: Limits, now = Date
     amount = m.permitted?.amount;
   } else return `primaryType ${eip712?.primaryType} is not TransferWithAuthorization or PermitTransferFrom`;
   if (int(amount) !== total) return `signed amount ${amount} is not token_total_raw ${total}`;
+  if (!Number.isFinite(when(q.quote_expires_at))) return `quote_expires_at ${q.quote_expires_at} is missing or unreadable`;
   if (expired(q.quote_expires_at, now)) return "quote expired";
 }
 
