@@ -1,13 +1,16 @@
-import { BaseError, ContractFunctionRevertedError, formatUnits, maxUint256, parseUnits, type Abi, type Address } from "viem";
-import { KEEPER, LOG, VAULT, client, logAbi, vaultAbi } from "./chain";
+import { BaseError, ContractFunctionRevertedError, encodeFunctionData, formatUnits, maxUint256, parseUnits, type Abi, type Address, type Hex } from "viem";
+import { DEPLOY_BLOCK, KEEPER, LIVE, LOG, VAULT, client, logAbi, vaultAbi } from "./chain";
+import { KEYS, describe, parseSet, tighten, type Change, type Params } from "./risk";
 
-export type Tag = "LIVE" | "SIMULATED" | "INFO" | "NOT LIVE YET";
-export type Answer = { tag: Tag; text: string };
+export type Tag = "LIVE" | "SIMULATED" | "INFO" | "NOT LIVE YET" | "REFUSED";
+export type Tx = { to: Address; data: Hex; owner: Address; field: Change["field"] };
+export type Answer = { tag: Tag; text: string; tx?: Tx };
 export type Intent =
-  | { kind: "status" | "last" | "limits" | "position" | "withdraw" | "pause" | "help" | "unknown" }
-  | { kind: "buy"; usdt: string };
+  | { kind: "status" | "last" | "limits" | "risk" | "position" | "pnl" | "withdraw" | "help" | "unknown" }
+  | { kind: "buy"; usdt: string }
+  | { kind: "set"; change: Change };
 
-export const QUICK = ["status", "last prediction", "limits", "buy 50 usdt", "buy 5 usdt", "withdraw everything"];
+export const QUICK = ["status", "last prediction", "limits", "risk", "position", "pnl", "set cap 3", "pause", "unpause", "buy 50 usdt", "buy 5 usdt", "withdraw everything"];
 
 export const REASONS: Record<string, string> = {
   NotKeeper: "only the keeper address may call this",
@@ -48,7 +51,7 @@ export const REASONS: Record<string, string> = {
 };
 
 export const HELP =
-  "Commands: status, last prediction, limits, position, buy N usdt, withdraw everything, pause. Buys and admin actions are simulated from the keeper address; nothing is sent.";
+  "Commands: status, last prediction, limits, risk, position, pnl, buy N usdt, withdraw everything. Risk (tighten-only): set cap N, set cooldown N min, set min p N%, set stop N ticks, set slippage N%, set twap N ticks, set ref N%, set ref age N s, set loss cap N, set trades N, pause. Buys and withdraw are simulated from the keeper; risk changes are simulated from the owner and sent only if the owner signs in the wallet.";
 
 export function parse(input: string): Intent {
   const s = input.trim().toLowerCase().replace(/\s+/g, " ");
@@ -57,9 +60,12 @@ export function parse(input: string): Intent {
   if (["status", "score", "brier"].includes(s)) return { kind: "status" };
   if (["last prediction", "last", "why"].includes(s)) return { kind: "last" };
   if (["limits", "params", "rules"].includes(s)) return { kind: "limits" };
+  if (s === "risk") return { kind: "risk" };
   if (s === "position") return { kind: "position" };
+  if (["pnl", "p&l", "trades"].includes(s)) return { kind: "pnl" };
+  const change = s === "pause" || s === "unpause" ? ({ field: "paused", value: s === "pause" } as const) : parseSet(s);
+  if (change) return { kind: "set", change };
   if (s === "withdraw everything" || s === "withdraw") return { kind: "withdraw" };
-  if (s === "pause") return { kind: "pause" };
   if (s === "help" || s === "?") return { kind: "help" };
   return { kind: "unknown" };
 }
@@ -81,9 +87,9 @@ const usd = (v: bigint) => formatUnits(v, 6);
 const pct = (bps: number | bigint) => `${Number(bps) / 100}%`;
 const notLive = (what: string): Answer => ({ tag: "NOT LIVE YET", text: `${what} is not deployed or not configured yet.` });
 
-async function simulate(functionName: "buy" | "withdraw" | "pause", args: readonly unknown[], vault: Address, keeper: Address) {
+async function simulate(functionName: "buy" | "withdraw" | "pause" | "setParams", args: readonly unknown[], vault: Address, from: Address) {
   try {
-    await client.simulateContract({ address: vault, abi: simAbi, functionName, args, account: keeper });
+    await client.simulateContract({ address: vault, abi: simAbi, functionName, args, account: from });
     return "would ACCEPT, nothing sent.";
   } catch (e) {
     return refusal(e);
@@ -141,15 +147,52 @@ async function run(intent: Intent): Promise<Answer> {
 
   if (!VAULT) return notLive("AgentVault");
 
-  if (intent.kind === "limits") {
-    const [p, hard] = await Promise.all([
-      client.readContract({ address: VAULT, abi: vaultAbi, functionName: "params" }) as Promise<readonly (bigint | number)[]>,
-      client.readContract({ address: VAULT, abi: vaultAbi, functionName: "HARD_MAX_TRADE_USDT" }) as Promise<bigint>,
-    ]);
+  const vault = VAULT;
+  const read = <T,>(functionName: string) => client.readContract({ address: vault, abi: vaultAbi, functionName }) as Promise<T>;
+  const params = async () => {
+    const p = await read<readonly (bigint | number)[]>("params");
+    return Object.fromEntries(KEYS.map((k, i) => [k, BigInt(p[i])])) as Params;
+  };
+
+  if (intent.kind === "set") {
+    const [cur, paused, owner] = await Promise.all([params(), read<boolean>("paused"), read<Address>("owner")]);
+    const what = describe(intent.change);
+    const field = intent.change.field;
+    const rule = tighten(cur, paused, intent.change);
+    if (rule) return { tag: "REFUSED", text: `${what}: REFUSED: ${field}: ${rule}.` };
+    const call = field === "paused" ? ({ functionName: "pause", args: [] } as const) : ({ functionName: "setParams", args: [{ ...cur, [field]: intent.change.value }] } as const);
+    const sim = await simulate(call.functionName, call.args, vault, owner);
+    const tx = sim.startsWith("would ACCEPT") ? { to: vault, data: encodeFunctionData({ abi: vaultAbi, ...call }), owner, field } : undefined;
+    return { tag: "SIMULATED", text: `${what} from the owner ${owner}: ${sim}`, tx };
+  }
+
+  if (intent.kind === "pnl") {
+    if (!DEPLOY_BLOCK) return notLive("Vault deploy block");
+    const head = await client.getBlockNumber();
+    const abi = vaultAbi.filter((x) => x.type === "event" && ["TradeExecuted", "PositionClosed"].includes(x.name));
+    const evs: { eventName: string; args: Record<string, any>; blockNumber: bigint }[] = [];
+    for (let from = DEPLOY_BLOCK; from <= head; from += 4000n) {
+      const to = from + 3999n < head ? from + 3999n : head;
+      evs.push(...((await client.getContractEvents({ address: vault, abi, fromBlock: from, toBlock: to })) as unknown as typeof evs));
+    }
+    const trades = evs.filter((e) => e.eventName === "TradeExecuted").length;
+    const closed = evs.filter((e) => e.eventName === "PositionClosed");
+    if (!evs.length) return { tag: "LIVE", text: `0 trades, ${LIVE}. No TradeExecuted or PositionClosed events on chain yet.` };
+    const sum = closed.reduce((t, e) => t + BigInt(e.args.pnlUsdt), 0n);
+    const list = evs.slice(-8).map((e) =>
+      e.eventName === "PositionClosed"
+        ? `Block ${e.blockNumber} close #${e.args.predId} (${["", "horizon", "stop", "manual"][Number(e.args.reason)] || `reason ${e.args.reason}`}) out ${usd(e.args.usdtOut)} USDT for P&L ${usd(e.args.pnlUsdt)} USDT.`
+        : `Block ${e.blockNumber} ${Number(e.args.side) === 0 ? `buy #${e.args.predId} ${usd(e.args.amountIn)} USDT for ${formatUnits(e.args.amountOut, 18)} WHSK` : `sell #${e.args.predId} ${formatUnits(e.args.amountIn, 18)} WHSK for ${usd(e.args.amountOut)} USDT`}.`,
+    );
+    return { tag: "LIVE", text: `${trades} trades, ${closed.length} closed, summed P&L ${usd(sum)} USDT (${LIVE}). ${list.join(" ")}` };
+  }
+
+  if (intent.kind === "limits" || intent.kind === "risk") {
+    const [p, hard] = await Promise.all([read<readonly (bigint | number)[]>("params"), read<bigint>("HARD_MAX_TRADE_USDT")]);
     const [tradeUsdt, cooldown, minPBps, stopTicks, maxSlipBps, maxTwapDevTicks, maxRefDevBps, refMaxAge, dailyLossCap, maxTrades] = p;
     return {
       tag: "LIVE",
-      text: `Max ${usd(BigInt(tradeUsdt))} USDT per trade (hard cap ${usd(hard)} USDT, fixed at deploy). Cooldown ${Number(cooldown) / 60} min. Min p ${pct(minPBps)}. Stop ${stopTicks} ticks below entry. Max slippage ${pct(maxSlipBps)}. Max spot vs TWAP ${maxTwapDevTicks} ticks. Max pool vs reference ${pct(maxRefDevBps)}, reference max age ${refMaxAge} s. Daily loss cap ${BigInt(dailyLossCap) === 0n ? "off" : `${usd(BigInt(dailyLossCap))} USDT`}. Max ${maxTrades} trades per day.`,
+      text: `Max ${usd(BigInt(tradeUsdt))} USDT per trade (hard cap ${usd(hard)} USDT, fixed at deploy). Cooldown ${Number(cooldown) / 60} min. Min p ${pct(minPBps)}. Stop ${stopTicks} ticks below entry. Max slippage ${pct(maxSlipBps)}. Max spot vs TWAP ${maxTwapDevTicks} ticks. Max pool vs reference ${pct(maxRefDevBps)}, reference max age ${refMaxAge} s. Daily loss cap ${BigInt(dailyLossCap) === 0n ? "off" : `${usd(BigInt(dailyLossCap))} USDT`}. Max ${maxTrades} trades per day.${intent.kind === "risk" ? ` Paused ${(await read<boolean>("paused")) ? "YES" : "NO"}. Tighten-only, the console accepts only stricter values and never unpauses.` : ""}`,
     };
   }
 
@@ -177,10 +220,6 @@ async function run(intent: Intent): Promise<Answer> {
     return { tag: "SIMULATED", text: `buy(#${id}, ${usd(amount)} USDT) from the keeper: ${await simulate("buy", [id, amount], VAULT, KEEPER)}` };
   }
 
-  if (intent.kind === "withdraw") {
-    const token = (await client.readContract({ address: VAULT, abi: vaultAbi, functionName: "usdt" })) as Address;
-    return { tag: "SIMULATED", text: `withdraw(USDT, all) from the keeper: ${await simulate("withdraw", [token, KEEPER, maxUint256], VAULT, KEEPER)}` };
-  }
-
-  return { tag: "SIMULATED", text: `pause() from the keeper: ${await simulate("pause", [], VAULT, KEEPER)}` };
+  const token = (await client.readContract({ address: VAULT, abi: vaultAbi, functionName: "usdt" })) as Address;
+  return { tag: "SIMULATED", text: `withdraw(USDT, all) from the keeper: ${await simulate("withdraw", [token, KEEPER, maxUint256], VAULT, KEEPER)}` };
 }

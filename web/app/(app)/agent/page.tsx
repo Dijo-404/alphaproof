@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { formatUnits } from "viem";
-import { QUICK, answer, type Answer } from "@/lib/chat";
-import { VAULT, client, vaultAbi } from "@/lib/chain";
-import { Tag } from "@/components/tag";
+import { createPublicClient, custom, formatUnits, type Hex } from "viem";
+import { QUICK, answer, type Answer, type Tx } from "@/lib/chat";
+import { VAULT, client, hsk, vaultAbi } from "@/lib/chain";
+import { ensureChain, eth, useSession } from "@/lib/session";
+import { Tag, short } from "@/components/tag";
 import { lines as split } from "./lines";
 
 type Line = { q: string; a?: Answer };
@@ -16,26 +17,28 @@ const usd = (v: bigint) => `${formatUnits(v, 6)} USDT`;
 const pct = (bps: number | bigint) => `${Number(bps) / 100}%`;
 
 async function limits(): Promise<Limit[]> {
-  const [p, hard] = await Promise.all([
+  const [p, hard, paused] = await Promise.all([
     client.readContract({ address: VAULT!, abi: vaultAbi, functionName: "params" }) as Promise<readonly (bigint | number)[]>,
     client.readContract({ address: VAULT!, abi: vaultAbi, functionName: "HARD_MAX_TRADE_USDT" }) as Promise<bigint>,
+    client.readContract({ address: VAULT!, abi: vaultAbi, functionName: "paused" }) as Promise<boolean>,
   ]);
   const [tradeUsdt, cooldown, minPBps, stopTicks, maxSlipBps, maxTwapDevTicks, maxRefDevBps, refMaxAge, dailyLossCap, maxTrades] = p;
   return [
-    { label: "Per trade", value: usd(BigInt(tradeUsdt)), codes: ["OverTradeCap"] },
+    { label: "Per trade", value: usd(BigInt(tradeUsdt)), codes: ["OverTradeCap", "tradeUsdt"] },
     { label: "Hard cap", value: usd(hard), codes: ["OverHardLimit"] },
-    { label: "Cooldown", value: `${Number(cooldown) / 60} min`, codes: ["Cooldown"] },
-    { label: "Trades per day", value: String(maxTrades), codes: ["TooManyTrades"] },
-    { label: "Daily loss cap", value: BigInt(dailyLossCap) === 0n ? "off" : usd(BigInt(dailyLossCap)), codes: ["DailyLossCap"] },
-    { label: "Min p", value: pct(minPBps), codes: ["PredBelowMinP"] },
+    { label: "Cooldown", value: `${Number(cooldown) / 60} min`, codes: ["Cooldown", "cooldown"] },
+    { label: "Trades per day", value: String(maxTrades), codes: ["TooManyTrades", "maxTradesPerDay"] },
+    { label: "Daily loss cap", value: BigInt(dailyLossCap) === 0n ? "off" : usd(BigInt(dailyLossCap)), codes: ["DailyLossCap", "dailyLossCapUsdt"] },
+    { label: "Min p", value: pct(minPBps), codes: ["PredBelowMinP", "minPBps"] },
     { label: "Prediction", value: "UP, open, < 5 min", codes: ["PredNotFresh", "PredNotOpen", "PredNotUp", "PredictorNotAllowed"] },
     { label: "Positions", value: "one at a time", codes: ["PositionOpen", "NoPosition"] },
-    { label: "Stop", value: `${stopTicks} ticks`, codes: ["StopNotHit"] },
-    { label: "Slippage", value: pct(maxSlipBps), codes: ["Too little received"] },
-    { label: "Spot vs TWAP", value: `${maxTwapDevTicks} ticks`, codes: ["TwapDeviation"] },
-    { label: "Pool vs ref", value: pct(maxRefDevBps), codes: ["RefDeviation"] },
-    { label: "Ref max age", value: `${refMaxAge} s`, codes: ["RefStale", "BadRef"] },
-    { label: "Withdraw, pause", value: "owner only", codes: ["OwnableUnauthorizedAccount", "EnforcedPause"] },
+    { label: "Stop", value: `${stopTicks} ticks`, codes: ["StopNotHit", "stopTicks"] },
+    { label: "Slippage", value: pct(maxSlipBps), codes: ["Too little received", "maxSlipBps"] },
+    { label: "Spot vs TWAP", value: `${maxTwapDevTicks} ticks`, codes: ["TwapDeviation", "maxTwapDevTicks"] },
+    { label: "Pool vs ref", value: pct(maxRefDevBps), codes: ["RefDeviation", "maxRefDevBps"] },
+    { label: "Ref max age", value: `${refMaxAge} s`, codes: ["RefStale", "BadRef", "refMaxAge"] },
+    { label: "Paused", value: paused ? "yes" : "no", codes: ["EnforcedPause", "paused"] },
+    { label: "Withdraw, pause", value: "owner only", codes: ["OwnableUnauthorizedAccount"] },
   ];
 }
 
@@ -66,6 +69,19 @@ function Reply({ a }: { a: Answer }) {
   );
 }
 
+function Sign({ tx, status, onSign }: { tx: Tx; status?: string; onSign: () => void }) {
+  const { session } = useSession();
+  if (session?.mode !== "wallet") return <p className="kv-note">Only the vault owner {short(tx.owner)} can sign. Connect that wallet to send it; nothing is sent until you approve in the wallet.</p>;
+  if (session.address.toLowerCase() !== tx.owner.toLowerCase())
+    return <p className="kv-note">The connected wallet {short(session.address)} is not the vault owner {short(tx.owner)}, so there is nothing to sign.</p>;
+  if (status) return <p className="kv-note">{status}</p>;
+  return (
+    <button type="button" className="btn btn-primary sign" onClick={onSign}>
+      Sign with owner wallet
+    </button>
+  );
+}
+
 export default function Agent() {
   const still = useReducedMotion();
   const [lines, setLines] = useState<Line[]>([]);
@@ -73,6 +89,7 @@ export default function Agent() {
   const [busy, setBusy] = useState(false);
   const [rail, setRail] = useState<Limit[] | string>();
   const [flash, setFlash] = useState({ row: -1, n: 0 });
+  const [sent, setSent] = useState<Record<number, string>>({});
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -100,6 +117,27 @@ export default function Agent() {
     setBusy(false);
   }
 
+  async function sign(i: number, tx: Tx) {
+    const say = (m: string) => setSent((s) => ({ ...s, [i]: m }));
+    const p = eth();
+    if (!p) return say("No browser wallet found.");
+    say("Waiting for the wallet");
+    try {
+      await ensureChain(p);
+      const hash = (await p.request({ method: "eth_sendTransaction", params: [{ from: tx.owner, to: tx.to, data: tx.data }] })) as Hex;
+      say(`Sent ${short(hash)}, waiting for it to be mined`);
+      const r = await createPublicClient({ chain: hsk, transport: custom(p) }).waitForTransactionReceipt({ hash });
+      if (r.status !== "success") return say(`Reverted in block ${r.blockNumber} (${short(hash)}). Limits unchanged.`);
+      say(`Mined in block ${r.blockNumber} (${short(hash)}). Limits re-read from the vault.`);
+      const next = await limits();
+      setRail(next);
+      const row = next.findIndex((x) => x.codes.includes(tx.field));
+      if (row >= 0) setFlash((f) => ({ row, n: f.n + 1 }));
+    } catch (e) {
+      say(`Not sent: ${(e as { shortMessage?: string; message?: string }).shortMessage ?? (e as Error).message ?? String(e)}`);
+    }
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault();
     ask(text);
@@ -111,8 +149,8 @@ export default function Agent() {
         <h1>Agent</h1>
       </div>
       <p className="lede narrow">
-        A rule-based console, no language model. Answers come from contract reads. Buys and admin actions are simulated from the keeper address against the real vault, and nothing
-        is sent. Type <kbd>help</kbd> for commands.
+        A rule-based console, no language model. Answers come from contract reads. Buys and withdraw are simulated from the keeper address against the real vault. Risk changes
+        are tighten-only: a stricter value is simulated from the owner, then sent only if the owner signs in the wallet. Type <kbd>help</kbd> for commands.
       </p>
       {!VAULT && (
         <p className="empty">
@@ -131,8 +169,9 @@ export default function Agent() {
                 </p>
                 {l.a ? (
                   <div className="turn-a">
-                    <Tag label={l.a.tag} />
+                    {l.a.tag === "REFUSED" ? <span className="tag tag-refused">REFUSED</span> : <Tag label={l.a.tag} />}
                     <Reply a={l.a} />
+                    {l.a.tx && <Sign tx={l.a.tx} status={sent[i]} onSign={() => sign(i, l.a!.tx!)} />}
                   </div>
                 ) : (
                   <p className="turn-a muted">
@@ -162,7 +201,7 @@ export default function Agent() {
             <label htmlFor="ask" className="sr-only">
               Command
             </label>
-            <input ref={input} id="ask" value={text} onChange={(e) => setText(e.target.value)} placeholder="status, limits, buy 5 usdt" autoComplete="off" />
+            <input ref={input} id="ask" value={text} onChange={(e) => setText(e.target.value)} placeholder="risk, pnl, set cap 3" autoComplete="off" />
             <button type="submit" className="btn btn-primary" disabled={busy || !text.trim()}>
               Send
             </button>

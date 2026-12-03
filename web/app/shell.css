@@ -1400,3 +1400,11 @@ figure svg {
     animation: none;
   }
 }
+
+.tag-refused {
+  color: var(--bad);
+}
+
+.turn-a .sign {
+  margin-top: 8px;
+}

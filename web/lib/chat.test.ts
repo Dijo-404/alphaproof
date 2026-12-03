@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ContractFunctionExecutionError, ContractFunctionRevertedError, encodeAbiParameters, encodeErrorResult, type Abi, type Hex } from "viem";
+import { ContractFunctionExecutionError, ContractFunctionRevertedError, encodeAbiParameters, encodeErrorResult, encodeFunctionData, type Abi, type Hex } from "viem";
 import { HELP, QUICK, REASONS, answer, parse, refusal } from "./chat";
 import { VAULT, logAbi, vaultAbi } from "./chain";
 
@@ -15,7 +15,14 @@ describe("parse", () => {
     ["rules", "limits"],
     ["position", "position"],
     ["withdraw everything", "withdraw"],
-    ["pause", "pause"],
+    ["pause", "set"],
+    ["unpause", "set"],
+    ["set cap 3", "set"],
+    ["set ref age 60 s", "set"],
+    ["set cap 3 %", "unknown"],
+    ["risk", "risk"],
+    ["pnl", "pnl"],
+    ["P&L", "pnl"],
     ["help", "help"],
     ["sell all", "unknown"],
     ["", "unknown"],
@@ -85,6 +92,7 @@ describe("answer with a stubbed chain", () => {
   async function load(reads: Record<string, unknown>, revertData?: Hex) {
     vi.resetModules();
     for (const k of ["LOG", "VAULT", "KEEPER"]) vi.stubEnv(`NEXT_PUBLIC_${k}_ADDRESS`, A);
+    vi.stubEnv("NEXT_PUBLIC_DEPLOY_BLOCK", "100");
     const chain = await import("./chain");
     const chat = await import("./chat");
     vi.spyOn(chain.client, "readContract").mockImplementation((async ({ functionName }: { functionName: string }) => reads[functionName]) as never);
@@ -94,7 +102,7 @@ describe("answer with a stubbed chain", () => {
       return new Response(JSON.stringify({ jsonrpc: "2.0", id, ...body }), { headers: { "content-type": "application/json" } });
     });
     vi.stubGlobal("fetch", (_url: string, init: RequestInit) => call(init));
-    return { answer: chat.answer, call };
+    return { answer: chat.answer, call, chain };
   }
 
   it("status prints hit rate, Brier and the small-sample caveat", async () => {
@@ -138,14 +146,89 @@ describe("answer with a stubbed chain", () => {
     expect((await answer("buy 5 usdt")).text).toContain(`REFUSED: UnknownId: ${REASONS.UnknownId}.`);
   });
 
-  it("withdraw and pause give the owner-only refusal", async () => {
+  it("withdraw gives the owner-only refusal", async () => {
     const data = encodeErrorResult({ abi: vaultAbi, errorName: "OwnableUnauthorizedAccount", args: [A] });
     const { answer } = await load({ usdt: A }, data);
-    for (const q of ["withdraw everything", "pause"]) {
-      const a = await answer(q);
-      expect(a.tag).toBe("SIMULATED");
-      expect(a.text).toContain("REFUSED: OwnableUnauthorizedAccount: only the owner can do that; the agent cannot.");
-    }
+    const a = await answer("withdraw everything");
+    expect(a.tag).toBe("SIMULATED");
+    expect(a.text).toContain("REFUSED: OwnableUnauthorizedAccount: only the owner can do that; the agent cannot.");
+  });
+
+  const params = [5_000_000n, 1800, 5500, 50, 100, 20, 150, 600, 0n, 6];
+  const O = "0x00000000000000000000000000000000000000b0";
+
+  it("set cap 3 simulates setParams from the owner and offers a tx with only that field changed", async () => {
+    const { answer, call } = await load({ params, paused: false, owner: O });
+    const a = await answer("set cap 3");
+    expect(a).toMatchObject({ tag: "SIMULATED", text: `set per-trade cap to 3 USDT from the owner ${O}: would ACCEPT, nothing sent.` });
+    expect(a.tx).toMatchObject({ to: A, owner: O, field: "tradeUsdt" });
+    const want = encodeFunctionData({
+      abi: vaultAbi,
+      functionName: "setParams",
+      args: [{ tradeUsdt: 3_000_000n, cooldown: 1800, minPBps: 5500, stopTicks: 50, maxSlipBps: 100, maxTwapDevTicks: 20, maxRefDevBps: 150, refMaxAge: 600, dailyLossCapUsdt: 0n, maxTradesPerDay: 6 }],
+    });
+    expect(a.tx!.data).toBe(want);
+    const body = JSON.parse(String(call.mock.calls[0][0].body));
+    expect(body.params[0]).toMatchObject({ from: O, data: want });
+  });
+
+  it("a looser value is REFUSED before any simulation", async () => {
+    const { answer, call } = await load({ params, paused: false, owner: O });
+    expect(await answer("set cap 999")).toEqual({
+      tag: "REFUSED",
+      text: "set per-trade cap to 999 USDT: REFUSED: tradeUsdt: tighten-only, the per-trade cap may only go down from 5 USDT.",
+    });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("unpause is always REFUSED, pause simulates pause() from the owner", async () => {
+    const { answer } = await load({ params, paused: false, owner: O });
+    const u = await answer("unpause");
+    expect(u.tag).toBe("REFUSED");
+    expect(u.text).toMatch(/^unpause: REFUSED: paused: tighten-only, /);
+    const p = await answer("pause");
+    expect(p.text).toBe(`pause from the owner ${O}: would ACCEPT, nothing sent.`);
+    expect(p.tx).toMatchObject({ field: "paused", data: encodeFunctionData({ abi: vaultAbi, functionName: "pause" }) });
+  });
+
+  it("an owner-side revert gives no tx", async () => {
+    const { answer } = await load({ params, paused: false, owner: O }, encodeErrorResult({ abi: vaultAbi, errorName: "OverHardLimit" }));
+    const a = await answer("set slippage 0.5%");
+    expect(a.text).toContain("REFUSED: OverHardLimit:");
+    expect(a.tx).toBeUndefined();
+  });
+
+  it("risk adds the pause state and the tighten-only rule", async () => {
+    const { answer } = await load({ params, HARD_MAX_TRADE_USDT: 10_000_000n, paused: true });
+    expect((await answer("risk")).text).toContain("Paused YES. Tighten-only");
+  });
+
+  it("pnl with no events says 0 trades", async () => {
+    const { answer, chain } = await load({});
+    vi.spyOn(chain.client, "getBlockNumber").mockResolvedValue(100n);
+    vi.spyOn(chain.client, "getContractEvents").mockResolvedValue([]);
+    expect(await answer("pnl")).toEqual({ tag: "LIVE", text: `0 trades, ${chain.LIVE}. No TradeExecuted or PositionClosed events on chain yet.` });
+  });
+
+  it("pnl sums PositionClosed and lists events", async () => {
+    const { answer, chain } = await load({});
+    vi.spyOn(chain.client, "getBlockNumber").mockResolvedValue(9000n);
+    const ev = vi.spyOn(chain.client, "getContractEvents").mockImplementation((async ({ fromBlock }: { fromBlock: bigint }) =>
+      fromBlock === 100n
+        ? [
+            { eventName: "TradeExecuted", blockNumber: 200n, args: { predId: 3n, side: 0, amountIn: 5_000_000n, amountOut: 10n ** 18n } },
+            { eventName: "TradeExecuted", blockNumber: 300n, args: { predId: 3n, side: 1, amountIn: 10n ** 18n, amountOut: 4_900_000n } },
+            { eventName: "PositionClosed", blockNumber: 300n, args: { predId: 3n, reason: 2, usdtOut: 4_900_000n, pnlUsdt: -100_000n } },
+          ]
+        : fromBlock === 4100n
+          ? [{ eventName: "PositionClosed", blockNumber: 8000n, args: { predId: 4n, reason: 1, usdtOut: 5_050_000n, pnlUsdt: 50_000n } }]
+          : []) as never);
+    const a = await answer("pnl");
+    expect(ev).toHaveBeenCalledTimes(3);
+    expect(a.tag).toBe("LIVE");
+    expect(a.text).toContain(`2 trades, 2 closed, summed P&L -0.05 USDT (${chain.LIVE}).`);
+    expect(a.text).toContain("Block 200 buy #3 5 USDT for 1 WHSK.");
+    expect(a.text).toContain("Block 300 close #3 (stop) out 4.9 USDT for P&L -0.1 USDT.");
   });
 });
 
@@ -159,6 +242,6 @@ describe("answer offline", () => {
   });
 
   it.skipIf(!!VAULT)("vault intents are NOT LIVE YET when the vault is unset", async () => {
-    for (const q of ["limits", "position", "buy 5 usdt", "withdraw everything", "pause"]) expect((await answer(q)).tag).toBe("NOT LIVE YET");
+    for (const q of ["limits", "risk", "position", "pnl", "buy 5 usdt", "withdraw everything", "pause", "set cap 3"]) expect((await answer(q)).tag).toBe("NOT LIVE YET");
   });
 });
