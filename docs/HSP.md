@@ -22,9 +22,9 @@ HSP runs an MCP server at `https://mcp-qa.hashkeymerchant.com/` (Streamable HTTP
 An agent cannot do these. They need accounts, keys or funds.
 
 1. **IP allowlist.** HSP only answers allowlisted IPs. Send HSP the egress IP of the VM that runs the seller and of the machine that runs `pay.mjs`. Calls from any other IP fail.
-2. **Wallet login.** Log in to HSP with the team wallet to set up the merchant. Its name goes in `HSP_MERCHANT`. Log in the payer too: an OKX Agentic Wallet, or a burner wallet whose key goes in `PAYER_KEY`.
-3. **Approvals.** The payer wallet must approve the payment token for HSP by hand (Permit2 or EIP-3009, whichever `prepare_payment` asks for). `pay.mjs` never sends approvals.
-4. **Funding.** Fund the payer wallet with the test payment token and gas on the network that `get_chain_config` names. `pay.mjs` never funds anything.
+2. **Merchant and payer.** HSP needs no merchant account or keys. `HSP_MERCHANT` is the team name and `HSP_PAY_TO` is an address you control. The payer is a separate burner wallet whose key goes in `PAYER_KEY`; it must not be the `HSP_PAY_TO` address.
+3. **Approvals.** The seller picks the HSK testnet (chain 133) USDC from `get_chain_config`, which pays by EIP-3009 and needs no approval. A Permit2 token would need a manual approval of its `permit2_spender`. `pay.mjs` never sends approvals.
+4. **Funding.** Fund the payer wallet with test USDC (`0x8FE3cB719Ee4410E236Cd6b72ab1fCDC06eF53c6`) on HSK testnet. `pay.mjs` never funds anything.
 5. **News gate on the VM.** Put `FIRECRAWL_API_KEY` and `NEWS_GATE=../model/data/news.json` in `keeper/.env`. Run `python3 -m venv model/.venv && model/.venv/bin/pip install -r model/requirements.txt` (this installs `laya`; the model downloads about 808 MB on first run). Then `cd keeper && pm2 start pm2.config.cjs && pm2 save`.
 
 ## Environment

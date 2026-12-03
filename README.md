@@ -157,7 +157,7 @@ Running on HSK testnet (chain 133). Mainnet (chain 177) waits on gas funding (#2
 | `/agent` refusals | **SIMULATED** | `simulateContract` from the keeper address against the real vault; nothing is sent |
 | Model v1 | **NOT LIVE YET** | BACKTEST shows no edge |
 | Real swaps through the vault, mock tUSDT/tWHSK | **LIVE (TESTNET)** | 24 swaps (`TradeExecuted`), 12 closed positions by 10:00 IST 3 Dec, first [tx](https://testnet-explorer.hskchain.net/tx/0x239404e9496becf1fa4e4013ea99d8e51f84dbd68eb94810246f768ab308663d) |
-| HSP paid signals (Track 2) | **NOT LIVE YET** | HSP allowlisted our IP; no paid order yet |
+| HSP paid signals (Track 2) | **NOT LIVE YET** | The seller creates 1 USD x402 orders on HSK testnet through the live HSP MCP; no paid order yet |
 | Reveals | **LIVE (TESTNET)** | the keeper reveals each call after it resolves ([`keeper/src/reveal.ts`](keeper/src/reveal.ts)); every committed hash matched, first [tx](https://testnet-explorer.hskchain.net/tx/0xcbe41609632e1d462fca8fcb665f831da37461bc83675b5992408d7b562c1091) |
 | `PredictionLog` and `AgentVault` on chain 177 | **NOT LIVE YET** | burner addresses hold 0 HSK |
 | Demo video | **Published** | [youtu.be/YKIvFkbSVww](https://youtu.be/YKIvFkbSVww) |
