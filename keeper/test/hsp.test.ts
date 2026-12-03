@@ -1,7 +1,29 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { verifyTypedData } from "viem";
 import { generatePrivateKey } from "viem/accounts";
-import { check, expired, order, paid, pay, payer, requote, tools, HspError, TOOLS, type Mcp, type Schema } from "../src/hsp.js";
+import {
+  check,
+  expired,
+  limits,
+  mask,
+  order,
+  paid,
+  pay,
+  payer,
+  refusal,
+  requote,
+  spent,
+  tools,
+  HspError,
+  PERMIT2,
+  TOOLS,
+  type Limits,
+  type Mcp,
+  type Schema,
+} from "../src/hsp.js";
 
 const KEY = generatePrivateKey();
 const obj = (properties: Record<string, Schema>, required: string[] = []): Schema => ({ type: "object", properties, required });
@@ -28,22 +50,46 @@ const SCHEMAS: Record<string, Schema> = {
   query_payment: obj({ flow_id: str, payment_request_id: str, expected_merchant_name: str }, ["expected_merchant_name"]),
 };
 
+const TOKEN = "0x0000000000000000000000000000000000000abc";
+const PAY_TO = "0x0000000000000000000000000000000000000002";
+const CHAIN = { network: "hashkey-testnet", token: TOKEN };
+
 const EIP712 = {
-  domain: { name: "HSP", version: "1", chainId: 133 },
+  domain: { name: "USDC", version: "2", chainId: 133, verifyingContract: TOKEN },
   types: {
     EIP712Domain: [
       { name: "name", type: "string" },
       { name: "version", type: "string" },
       { name: "chainId", type: "uint256" },
+      { name: "verifyingContract", type: "address" },
     ],
-    Payment: [
+    TransferWithAuthorization: [
+      { name: "from", type: "address" },
       { name: "to", type: "address" },
       { name: "value", type: "uint256" },
+      { name: "validAfter", type: "uint256" },
+      { name: "validBefore", type: "uint256" },
+      { name: "nonce", type: "bytes32" },
     ],
   },
-  primaryType: "Payment",
-  message: { to: "0x0000000000000000000000000000000000000002", value: "1000000" },
+  primaryType: "TransferWithAuthorization",
+  message: {
+    from: "0x0000000000000000000000000000000000000001",
+    to: PAY_TO,
+    value: "1000000",
+    validAfter: "0",
+    validBefore: "9999999999",
+    nonce: `0x${"11".repeat(32)}`,
+  },
 };
+
+const lim = (over: Partial<Limits> = {}): Limits => ({
+  maxRaw: 1_000_000n,
+  dayMax: 5_000_000n,
+  allow: [PAY_TO],
+  state: join(mkdtempSync(join(tmpdir(), "spend-")), "spend.json"),
+  ...over,
+});
 
 function mock(handlers: Record<string, (a: any) => unknown>, names: readonly string[] = TOOLS) {
   const calls: { name: string; args: any }[] = [];
@@ -129,27 +175,28 @@ describe("seller", () => {
 
 describe("buyer", () => {
   const who = payer(KEY);
+  const buy = (h: Record<string, (a: any) => unknown>) => mock({ get_chain_config: () => CHAIN, ...h });
 
   it("signs nothing without a typed yes", async () => {
-    const m = mock({ prepare_payment: quote, query_payment: () => ({}) });
+    const m = buy({ prepare_payment: quote, query_payment: () => ({}) });
     const sign = vi.spyOn(who, "sign");
     const t = io(["y"]);
-    expect(await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io)).toEqual({ status: "stopped-before-sign" });
+    expect(await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io, lim())).toEqual({ status: "stopped-before-sign" });
     expect(sign).not.toHaveBeenCalled();
     expect(m.names()).not.toContain("finalize_payment");
     expect(t.shown[0]).toMatchObject({ step: "prepare", pay_to: EIP712.message.to, payer: who.address, token_total_raw: "1000000" });
   });
 
   it("does not submit without a second yes", async () => {
-    const m = mock({ prepare_payment: quote, finalize_payment: () => ({ payment_mandate_json: "{}" }), query_payment: () => ({}) });
-    expect((await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io(["yes", "no"]).io)).status).toBe("stopped-before-submit");
+    const m = buy({ prepare_payment: quote, finalize_payment: () => ({ payment_mandate_json: "{}" }), query_payment: () => ({}) });
+    expect((await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io(["yes", "no"]).io, lim())).status).toBe("stopped-before-submit");
     expect(m.names()).not.toContain("submit_payment");
   });
 
   it("signs the eip712, requotes on 30043, submits once and polls to payment-safe", async () => {
     let finalizes = 0;
     let polls = 0;
-    const m = mock({
+    const m = buy({
       prepare_payment: quote,
       finalize_payment: (a) => {
         if (++finalizes === 1) throw new Error("error 30043: quote expired");
@@ -158,7 +205,7 @@ describe("buyer", () => {
       submit_payment: () => ({ flow_id: "f1" }),
       query_payment: () => (polls++ === 0 ? {} : polls < 3 ? { status: "payment-submitted" } : { status: "payment-safe", attribution_verified: true, payment: { tx_signature: "0xtx" } }),
     });
-    const r = await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io(["yes", "yes", "yes"]).io);
+    const r = await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io(["yes", "yes", "yes"]).io, lim());
     expect(paid(r)).toBe(true);
     expect(m.names().filter((n) => n === "prepare_payment")).toHaveLength(2);
     expect(m.names().filter((n) => n === "submit_payment")).toHaveLength(1);
@@ -166,36 +213,120 @@ describe("buyer", () => {
     const fin = m.calls.find((c) => c.name === "finalize_payment")!.args;
     expect(fin.cart_hash).toBe("0xcart");
     const { EIP712Domain: _, ...types } = EIP712.types;
-    expect(await verifyTypedData({ address: who.address, domain: EIP712.domain, types, primaryType: "Payment", message: EIP712.message as any, signature: fin.signature })).toBe(true);
+    expect(await verifyTypedData({ address: who.address, domain: EIP712.domain, types, primaryType: "TransferWithAuthorization", message: EIP712.message as any, signature: fin.signature })).toBe(true);
   });
 
-  it("requotes an expired quote instead of signing it", async () => {
+  it("requotes a quote that expires while waiting for yes instead of signing it", async () => {
     let n = 0;
-    const m = mock({ prepare_payment: () => quote(++n === 1 ? Date.now() - 1 : Date.now() + 300_000), query_payment: () => ({}) });
-    await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io(["yes", "no"]).io);
+    const m = buy({ prepare_payment: () => quote(++n === 1 ? Date.now() + 20 : Date.now() + 300_000), query_payment: () => ({}) });
+    const t = io(["yes", "no"]);
+    const ask = t.io.ask;
+    t.io.ask = async () => (await new Promise((r) => setTimeout(r, 40)), ask());
+    await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io, lim());
     expect(m.names().filter((x) => x === "prepare_payment")).toHaveLength(2);
     expect(m.names()).not.toContain("finalize_payment");
   });
 
   it("only polls an order already submitted and stops on failure", async () => {
     let n = 0;
-    const m = mock({ query_payment: () => ({ status: n++ === 0 ? "payment-processing" : "payment-failed" }) });
-    expect((await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io([]).io)).status).toBe("payment-failed");
+    const m = buy({ query_payment: () => ({ status: n++ === 0 ? "payment-processing" : "payment-failed" }) });
+    expect((await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io([]).io, lim())).status).toBe("payment-failed");
     expect(m.names()).toEqual(["query_payment", "query_payment"]);
   });
 
   it("shows a failed resume check before asking to sign", async () => {
-    const m = mock({ prepare_payment: quote, query_payment: () => { throw new Error("rate limited"); } });
+    const m = buy({ prepare_payment: quote, query_payment: () => { throw new Error("rate limited"); } });
     const t = io(["no"]);
-    await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io);
+    await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io, lim());
     expect(t.shown[0]).toMatchObject({ step: "resume-check", error: "query_payment: rate limited" });
     expect(t.shown[1]).toMatchObject({ step: "prepare" });
   });
 
   it("gives up polling without a new order", async () => {
-    const m = mock({ query_payment: () => ({ status: "payment-processing" }) });
-    expect((await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io([]).io)).status).toBe("poll-timeout");
+    const m = buy({ query_payment: () => ({ status: "payment-processing" }) });
+    expect((await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io([]).io, lim())).status).toBe("poll-timeout");
     expect(m.names().every((x) => x === "query_payment")).toBe(true);
+  });
+});
+
+describe("spend guard", () => {
+  const who = payer(KEY);
+  const q = (over: object = {}) => ({ ...quote(), ...over });
+  const e = (over: object = {}, message: object = {}) => ({ ...EIP712, ...over, message: { ...EIP712.message, ...message } });
+
+  it("passes a matching eip3009 and permit2 quote", () => {
+    expect(refusal(q(), EIP712, CHAIN, lim())).toBeUndefined();
+    const permit = { domain: { name: "Permit2", chainId: 133, verifyingContract: PERMIT2 }, primaryType: "PermitTransferFrom", message: { permitted: { token: TOKEN, amount: "1000000" }, spender: PAY_TO } };
+    expect(refusal(q({ pay_to: PAY_TO }), permit, { chain_id: 133, token: { address: TOKEN } }, lim())).toBeUndefined();
+    expect(refusal(q({ pay_to: PAY_TO }), { ...permit, domain: { ...permit.domain, verifyingContract: TOKEN } }, CHAIN, lim())).toMatch(/not Permit2/);
+    expect(refusal(q({ pay_to: PAY_TO }), { ...permit, message: { ...permit.message, permitted: { token: PAY_TO, amount: "1000000" } } }, CHAIN, lim())).toMatch(/permitted token/);
+  });
+
+  it("refuses a total over MAX_PAY_RAW", () => {
+    expect(refusal(q({ token_total_raw: "1000001" }), e({}, { value: "1000001" }), CHAIN, lim())).toMatch(/over MAX_PAY_RAW/);
+    expect(refusal(q({ token_total_raw: undefined }), EIP712, CHAIN, lim())).toMatch(/no token_total_raw/);
+  });
+
+  it("refuses a pay_to outside PAY_TO_ALLOW", () => {
+    expect(refusal(q(), e({}, { to: "0x0000000000000000000000000000000000000003" }), CHAIN, lim())).toMatch(/not in PAY_TO_ALLOW/);
+    expect(refusal(q({ pay_to: "0x0000000000000000000000000000000000000003" }), EIP712, CHAIN, lim())).toMatch(/not in PAY_TO_ALLOW/);
+  });
+
+  it("refuses a chain id or verifyingContract that does not match get_chain_config", () => {
+    expect(refusal(q(), e({ domain: { ...EIP712.domain, chainId: 177 } }), CHAIN, lim())).toMatch(/chainId 177 is not 133/);
+    expect(refusal(q(), e({ domain: { ...EIP712.domain, verifyingContract: PAY_TO } }), CHAIN, lim())).toMatch(/is not the token/);
+    expect(refusal(q(), EIP712, { network: "unknown", token: TOKEN }, lim())).toMatch(/no token or chain id/);
+  });
+
+  it("refuses a signed amount that differs from token_total_raw", () => {
+    expect(refusal(q(), e({}, { value: "999999" }), CHAIN, lim())).toMatch(/signed amount 999999/);
+  });
+
+  it("refuses an expired quote and an unknown primaryType", () => {
+    expect(refusal(q({ quote_expires_at: Date.now() - 1 }), EIP712, CHAIN, lim())).toBe("quote expired");
+    expect(refusal(q(), e({ primaryType: "Payment" }), CHAIN, lim())).toMatch(/primaryType Payment/);
+  });
+
+  it("refuses past MAX_PAY_RAW_PER_DAY across runs and resets on a new day", () => {
+    const l = lim({ dayMax: 1_500_000n });
+    writeFileSync(l.state, JSON.stringify({ day: new Date().toISOString().slice(0, 10), raw: "600000" }));
+    expect(spent(l.state)).toBe(600_000n);
+    expect(refusal(q(), EIP712, CHAIN, l)).toMatch(/MAX_PAY_RAW_PER_DAY/);
+    writeFileSync(l.state, JSON.stringify({ day: "2000-01-01", raw: "600000" }));
+    expect(refusal(q(), EIP712, CHAIN, l)).toBeUndefined();
+  });
+
+  it("signs nothing on a refusal and counts each signature toward the day", async () => {
+    const l = lim({ dayMax: 1_500_000n });
+    const sign = vi.spyOn(who, "sign");
+    const run = (answers: string[]) => {
+      const m = mock({ get_chain_config: () => CHAIN, prepare_payment: quote, finalize_payment: () => ({ payment_mandate_json: "{}" }), query_payment: () => ({}) });
+      return tools(m.client).then((call) => pay(call, { flow_id: "f1" }, "AlphaProof", who, io(answers).io, l));
+    };
+    expect((await run(["yes", "no"])).status).toBe("stopped-before-submit");
+    expect(spent(l.state)).toBe(1_000_000n);
+    expect(await run(["yes", "yes"])).toMatchObject({ status: "refused", reason: expect.stringMatching(/MAX_PAY_RAW_PER_DAY/) });
+    expect(sign).toHaveBeenCalledTimes(1);
+  });
+
+  it("needs MAX_PAY_RAW, MAX_PAY_RAW_PER_DAY and PAY_TO_ALLOW", () => {
+    const env = { MAX_PAY_RAW: "1000000", MAX_PAY_RAW_PER_DAY: "3000000", PAY_TO_ALLOW: ` ${PAY_TO}, 0x0000000000000000000000000000000000000003 ` };
+    expect(limits(env, "/x")).toEqual({ maxRaw: 1_000_000n, dayMax: 3_000_000n, allow: [PAY_TO, "0x0000000000000000000000000000000000000003"], state: "/x" });
+    expect(() => limits({ ...env, MAX_PAY_RAW: "" })).toThrow(/MAX_PAY_RAW/);
+    expect(() => limits({ ...env, MAX_PAY_RAW_PER_DAY: "1.5" })).toThrow(/MAX_PAY_RAW_PER_DAY/);
+    expect(() => limits({ ...env, PAY_TO_ALLOW: "" })).toThrow(/PAY_TO_ALLOW/);
+    expect(() => limits({ ...env, PAY_TO_ALLOW: "0xnope" })).toThrow(/PAY_TO_ALLOW/);
+  });
+
+  it("shows only the first 10 chars of a signature", async () => {
+    const sig = `0x${"ab".repeat(65)}`;
+    expect(mask({ s: sig, j: JSON.stringify({ signature: sig }) })).toEqual({ s: "0xabababab", j: JSON.stringify({ signature: "0xabababab" }) });
+    const m = mock({ get_chain_config: () => CHAIN, prepare_payment: quote, finalize_payment: (a) => ({ payment_mandate_json: JSON.stringify({ sig: a.signature }) }), query_payment: () => ({}) });
+    const t = io(["yes", "no"]);
+    await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io, lim());
+    const full = m.calls.find((c) => c.name === "finalize_payment")!.args.signature;
+    expect(JSON.stringify(t.shown)).not.toContain(full);
+    expect(JSON.stringify(t.shown)).toContain(full.slice(0, 10));
   });
 });
 

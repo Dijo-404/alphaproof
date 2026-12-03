@@ -14,8 +14,11 @@ then fetches that call's PredictionLog id from the seller so you can check it on
   --help          show this text
 
 Asks for a typed "yes" before signing and again before submitting.
+Refuses to sign a quote over MAX_PAY_RAW, past MAX_PAY_RAW_PER_DAY (keeper/dist/spend.json), to a pay_to outside
+PAY_TO_ALLOW, with a chain, token, amount or type that does not match get_chain_config, or past its expiry.
 Never approves tokens and never funds the wallet: those are human steps.
-env: PAYER_KEY (test burner, read from env only), MCP_URL (default https://mcp-qa.hashkeymerchant.com/), HSP_MERCHANT`;
+env: PAYER_KEY (test burner, read from env only), MAX_PAY_RAW, MAX_PAY_RAW_PER_DAY, PAY_TO_ALLOW (required),
+     MCP_URL (default https://mcp-qa.hashkeymerchant.com/), HSP_MERCHANT`;
 
 const { values: opt } = parseArgs({
   options: {
@@ -43,7 +46,15 @@ const hsp = await import("../keeper/dist/hsp.js").catch(() => {
   process.exit(1);
 });
 
-const show = (what) => console.log(JSON.stringify(what, null, 2));
+let limits;
+try {
+  limits = hsp.limits();
+} catch (e) {
+  console.error(e.message);
+  process.exit(1);
+}
+
+const show = (what) => console.log(JSON.stringify(hsp.mask(what), null, 2));
 const seller = opt.seller?.replace(/\/+$/, "");
 let ref = { flow_id: opt.flow, payment_request_id: opt.request };
 let merchant = opt.merchant ?? process.env.HSP_MERCHANT?.trim();
@@ -62,13 +73,18 @@ const rl = createInterface({ input: process.stdin, output: process.stdout });
 const ask = async (q) => (await rl.question(`${q}: `)).trim() === "yes";
 const { call, close } = await hsp.connect();
 try {
-  const r = await hsp.pay(call, ref, merchant, hsp.payer(key), { ask, show });
-  if (r.status === "poll-timeout") {
+  const r = await hsp.pay(call, ref, merchant, hsp.payer(key), { ask, show }, limits);
+  if (r.status === "refused") {
+    process.exitCode = 1;
+  } else if (r.status === "poll-timeout") {
     console.log(`still pending: resume with ${ref.flow_id ? `--flow ${ref.flow_id}` : `--request ${ref.payment_request_id}`} (no new order)`);
   } else if (seller && ref.flow_id && hsp.paid(r)) {
     const res = await fetch(`${seller}/signal/${ref.flow_id}`);
     show({ step: "signal", ...(await res.json()) });
   }
+} catch (e) {
+  console.error(hsp.mask(String(e?.message ?? e)));
+  process.exitCode = 1;
 } finally {
   rl.close();
   await close();

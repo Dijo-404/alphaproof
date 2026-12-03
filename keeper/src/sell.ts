@@ -10,6 +10,8 @@ const payTo = env.HSP_PAY_TO?.trim();
 if (!merchant) throw new Error("missing HSP_MERCHANT");
 if (!payTo || !isAddress(payTo)) throw new Error("missing or bad HSP_PAY_TO");
 const port = Number(env.SIGNAL_PORT?.trim() || 8787);
+const host = env.SIGNAL_HOST?.trim() || "127.0.0.1";
+const MAX_BODY = 1024;
 const VERIFY = "https://alphaproof.vercel.app/verify?auto=1";
 const commits = new URL("../../evidence/commits.jsonl", import.meta.url);
 const receipts = new URL("receipts.jsonl", import.meta.url);
@@ -63,12 +65,34 @@ async function latest() {
   };
 }
 
-function reply(res: ServerResponse, code: number, body: object) {
-  res.writeHead(code, { "content-type": "application/json" }).end(JSON.stringify(body));
+function reply(res: ServerResponse, code: number, body: object, close = false) {
+  res.writeHead(code, { "content-type": "application/json", ...(close ? { connection: "close" } : {}) }).end(JSON.stringify(body));
 }
 
-const server = createServer(async (req, res) => {
+export function limiter(cap = 10, perMs = 60_000, now = Date.now) {
+  const seen = new Map<string, { n: number; t: number }>();
+  return (ip: string) => {
+    const t = now();
+    // shortcut: a flood of new IPs resets every bucket; use an LRU if that ever matters.
+    if (seen.size > 10_000) seen.clear();
+    const b = seen.get(ip) ?? { n: cap, t };
+    b.n = Math.min(cap, b.n + ((t - b.t) * cap) / perMs);
+    b.t = t;
+    seen.set(ip, b);
+    if (b.n < 1) return false;
+    b.n -= 1;
+    return true;
+  };
+}
+
+const allow = limiter();
+
+export const server = createServer(async (req, res) => {
   const path = new URL(req.url ?? "/", "http://x").pathname;
+  if (!allow(req.socket.remoteAddress ?? "")) return reply(res, 429, { error: "too many requests" });
+  if (req.headers["transfer-encoding"] || Number(req.headers["content-length"] ?? 0) > MAX_BODY) {
+    return reply(res, 413, { error: "body too large" }, true);
+  }
   try {
     if (req.method === "POST" && path === "/signal/order") {
       const o = await order(await hsp(), merchant, payTo);
@@ -105,4 +129,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, () => console.log(`${new Date().toISOString()} ${cfg.network} signal seller on :${port} merchant ${merchant} ${LABEL}`));
+server.listen(port, host, () => console.log(`${new Date().toISOString()} ${cfg.network} signal seller on ${host}:${port} merchant ${merchant} ${LABEL}`));
