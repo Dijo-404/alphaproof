@@ -57,6 +57,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Keeper news gate: a gate whose `ts` is more than 60 s in the future is ignored as `GATE_STALE`, so a bad clock or a microsecond `ts` cannot hold the keeper in reason-4 abstain forever (#37).
 - Dashboard calls table fits 390px, verify climatology tagged BASELINE, landing caption wraps to two lines, verify and agent page titles (#35)
 - Landing at 390px: hero pager and caption stay on one line and clear the eyebrow, the pager counts against all entries ("30 of 59"), and the mobile section links fade at the right edge with 44px targets (#35).
 - web: /verify runs once on ?auto=1, labels unrevealed models and checks Mean Brier; dashboard shows the base rate beside climatology and stacks stat badges at 390px; /login has a server title (#35).

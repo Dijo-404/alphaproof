@@ -36,6 +36,12 @@ describe("news gate", () => {
     expect(gateAbstains(readGate(fixture, 30, TS + 61 * 60_000))).toEqual([]);
   });
 
+  it("ignores a gate dated more than a minute in the future", () => {
+    expect(readGate(fixture, 30, TS - 60_000)).not.toBeNull();
+    expect(readGate(fixture, 30, TS - 60_001)).toBeNull();
+    expect(readGate(file("micro.json", JSON.stringify({ ts: TS * 1000, risk_event: true })), 30, TS)).toBeNull();
+  });
+
   it("ignores a malformed or missing gate", () => {
     expect(readGate(file("bad.json", "{not json"), 30, TS)).toBeNull();
     expect(readGate(file("nots.json", JSON.stringify({ risk_event: true })), 30, TS)).toBeNull();

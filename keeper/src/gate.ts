@@ -3,6 +3,8 @@ import { keccak256, type Hex } from "viem";
 import { DIR } from "./hash.js";
 import type { Dir } from "./types.js";
 
+const SKEW_MS = 60_000;
+
 export type Gate = { regime: string; riskEvent: boolean; hash: Hex };
 
 function tsMs(ts: unknown): number {
@@ -16,7 +18,7 @@ export function readGate(path: string | undefined, everyMin: number, now = Date.
     const bytes = readFileSync(path);
     const j = JSON.parse(bytes.toString("utf8"));
     const age = now - tsMs(j?.ts);
-    if (typeof j.risk_event !== "boolean" || !(age <= 2 * everyMin * 60_000)) return null;
+    if (typeof j.risk_event !== "boolean" || !(age >= -SKEW_MS && age <= 2 * everyMin * 60_000)) return null;
     return { regime: typeof j.regime === "string" ? j.regime : "none", riskEvent: j.risk_event, hash: keccak256(bytes) };
   } catch {
     return null;
