@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   createPublicClient,
   createWalletClient,
@@ -27,6 +28,14 @@ function int(name: string, fallback: number, min: number, max: number): number {
   const v = env[name]?.trim();
   const n = v ? Number(v) : fallback;
   if (!Number.isInteger(n) || n < min || n > max) throw new Error(`bad ${name}: need an integer in ${min}..${max}`);
+  return n;
+}
+
+function wei(name: string, fallback: bigint): bigint {
+  const v = env[name]?.trim();
+  if (v && !/^\d+$/.test(v)) throw new Error(`bad ${name}: need a whole number of wei`);
+  const n = v ? BigInt(v) : fallback;
+  if (n <= 0n) throw new Error(`bad ${name}: need more than 0`);
   return n;
 }
 
@@ -64,6 +73,11 @@ export const cfg = {
   minHistoryMin: shortHistory ? int("MIN_HISTORY_MIN", 0, 40, 360) : undefined,
   newsGate: env.NEWS_GATE?.trim() || undefined,
   newsEveryMin: env.NEWS_GATE?.trim() ? int("NEWS_EVERY_MIN", 30, 1, 1440) : 30,
+  killFile: env.KILL_FILE?.trim() || fileURLToPath(new URL("../STOP", import.meta.url)),
+  maxTxPerDay: int("MAX_TX_PER_DAY", 400, 1, 100_000),
+  maxGasWeiPerDay: wei("MAX_GAS_WEI_PER_DAY", 10n ** 18n),
+  auditFile: env.AUDIT_FILE?.trim() || fileURLToPath(new URL("../../evidence/audit.jsonl", import.meta.url)),
+  envFile: fileURLToPath(new URL("../.env", import.meta.url)),
 };
 
 export function checkModel(name: "v0" | "v1", horizon: number, k: number, path?: string | URL) {
