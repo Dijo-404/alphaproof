@@ -13,6 +13,7 @@ import {
 import { account, cfg, checkModel, logAbi, pub, vaultAbi, wallet } from "./config.js";
 import { cexCandles, poolTwapGrid } from "./data.js";
 import { liveFeatures } from "./features.js";
+import { gateAbstains, readGate } from "./gate.js";
 import { DIR, featuresHash, predHash } from "./hash.js";
 import { loadModel } from "./model.js";
 import type { Features } from "./types.js";
@@ -114,6 +115,15 @@ async function buy(id: bigint) {
 }
 
 async function cycle() {
+  const gate = readGate(cfg.newsGate, cfg.newsEveryMin);
+  if (gate === null) log("GATE_STALE ignored");
+  if (gate) log(`GATE regime ${gate.regime} risk_event ${gate.riskEvent} hash ${gate.hash}`);
+  const abstains = gateAbstains(gate);
+  for (const a of abstains) {
+    log(`abstain ${a.dir} reason ${a.reason}`);
+    await send(cfg.log, logAbi, "abstain", [a.featuresHash, a.reason]);
+  }
+  if (abstains.length) return;
   const f = await features();
   const fh = featuresHash(f);
   log(`features ${JSON.stringify(f)} hash ${fh}`);
@@ -132,7 +142,7 @@ async function cycle() {
     const nonce = bytesToBigInt(randomBytes(32));
     const ph = predHash(model.hash, fh, d.pBps, cfg.horizon, DIR[d.dir], cfg.k, nonce);
     log(`commit ${d.dir} pBps ${d.pBps} predHash ${ph}`);
-    const material = { modelHash: model.hash, featuresHash: fh, features: f, nonce: nonce.toString() };
+    const material = { modelHash: model.hash, featuresHash: fh, features: f, nonce: nonce.toString(), ...(gate ? { gate: { regime: gate.regime, hash: gate.hash } } : {}) };
     const args = [ph, d.pBps, cfg.horizon, DIR[d.dir], cfg.k];
     const receipt = await send(cfg.log, logAbi, "commit", args, (tx) => record({ id: null, tx, ...material }));
     let id: bigint;

@@ -1,0 +1,1 @@
+{"items":[{"title":"Example headline about HSK","url":"https://example.com/hsk-news"}],"model":"convaiinnovations/laya","probs":{"major_negative_event":0.81,"regime":{"calm":0.1,"risk_off":0.72,"risk_on":0.18}},"query":"HashKey Chain HSK","regime":"risk_off","risk_event":true,"ts":1796256000}

@@ -62,6 +62,8 @@ export const cfg = {
   k: int("K_TICKS", 10, 1, 65_535),
   dryRun: env.DRY_RUN?.trim() === "1",
   minHistoryMin: shortHistory ? int("MIN_HISTORY_MIN", 0, 40, 360) : undefined,
+  newsGate: env.NEWS_GATE?.trim() || undefined,
+  newsEveryMin: env.NEWS_GATE?.trim() ? int("NEWS_EVERY_MIN", 30, 1, 1440) : 30,
 };
 
 export function checkModel(name: "v0" | "v1", horizon: number, k: number, path?: string | URL) {
