@@ -26,7 +26,7 @@ module.exports = {
       name: "alphaproof-news",
       cwd: path.join(__dirname, "../model"),
       script: "sh",
-      args: ["-c", "set -a; . ../keeper/.env; exec python3 news.py"],
+      args: ["-c", ". ../keeper/.env; export FIRECRAWL_API_KEY NEWS_EVERY_MIN NEWS_OUT; P=.venv/bin/python; [ -x $P ] || P=python3; exec $P news.py"],
       interpreter: "none",
       autorestart: true,
       restart_delay: 60000,

@@ -135,7 +135,10 @@ type Io = {
 export async function pay(call: Call, ref: Ref, merchant: string, who: Payer, io: Io) {
   const query = () => call("query_payment", { ...ref, expected_merchant_name: merchant });
   const sleep = io.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  const before = await query().catch(() => undefined);
+  const before = await query().catch((e) => {
+    io.show({ step: "resume-check", error: e instanceof Error ? e.message : String(e) });
+    return undefined;
+  });
   if (SENT.includes(before?.status)) {
     io.show({ step: "resume", status: before.status, note: "payment already submitted, polling only" });
   } else {

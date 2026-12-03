@@ -184,6 +184,14 @@ describe("buyer", () => {
     expect(m.names()).toEqual(["query_payment", "query_payment"]);
   });
 
+  it("shows a failed resume check before asking to sign", async () => {
+    const m = mock({ prepare_payment: quote, query_payment: () => { throw new Error("rate limited"); } });
+    const t = io(["no"]);
+    await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, t.io);
+    expect(t.shown[0]).toMatchObject({ step: "resume-check", error: "query_payment: rate limited" });
+    expect(t.shown[1]).toMatchObject({ step: "prepare" });
+  });
+
   it("gives up polling without a new order", async () => {
     const m = mock({ query_payment: () => ({ status: "payment-processing" }) });
     expect((await pay(await tools(m.client), { flow_id: "f1" }, "AlphaProof", who, io([]).io)).status).toBe("poll-timeout");

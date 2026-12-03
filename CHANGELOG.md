@@ -58,6 +58,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- HSP buyer shows a failed resume check before asking to sign; the pm2 news app uses `model/.venv` python when present and gets only `FIRECRAWL_API_KEY`, `NEWS_EVERY_MIN` and `NEWS_OUT` from `keeper/.env`, not the private keys (#38).
 - Signal seller serves only orders it created, checks the payment recipient, and hides upstream errors from clients (#38).
 - `model/news.py`: the Firecrawl key is stripped before use and masked in the gate `error` field, so a key with a stray newline can no longer be written into the gate JSON (#36).
 - Judge guide title and README link say 6 minutes now that the `/signals` step adds 30 s (#39).
