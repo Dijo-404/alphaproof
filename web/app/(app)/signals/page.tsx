@@ -28,7 +28,7 @@ const safety: [string, string, boolean][] = [
   ["Hash-chained audit log of every keeper send", "KEEPER", true],
   ["Spend cap, recipient allowlist, typed yes twice", "HSP BUYER", false],
   ["Rate limit on orders", "SELLER", false],
-  ["Scraped news is sanitized and can only make the keeper hold back", "NEWS GATE", false],
+  ["Scraped news is sanitized and can only make the keeper hold back", "NEWS GATE", true],
 ];
 
 export default async function Signals() {
