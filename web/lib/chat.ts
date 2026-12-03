@@ -107,6 +107,11 @@ export async function answer(input: string): Promise<Answer> {
   }
 }
 
+export async function recheck(q: string, tx: Tx): Promise<string | null> {
+  const again = await answer(q);
+  return again.tx?.data === tx.data && again.tx.owner === tx.owner ? null : `Not sent: the vault changed since this reply. Now: ${again.text}`;
+}
+
 async function run(intent: Intent): Promise<Answer> {
   if (intent.kind === "status") {
     if (!LOG) return notLive("PredictionLog");

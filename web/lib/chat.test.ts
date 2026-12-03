@@ -102,7 +102,7 @@ describe("answer with a stubbed chain", () => {
       return new Response(JSON.stringify({ jsonrpc: "2.0", id, ...body }), { headers: { "content-type": "application/json" } });
     });
     vi.stubGlobal("fetch", (_url: string, init: RequestInit) => call(init));
-    return { answer: chat.answer, call, chain };
+    return { answer: chat.answer, recheck: chat.recheck, call, chain };
   }
 
   it("status prints hit rate, Brier and the small-sample caveat", async () => {
@@ -189,6 +189,17 @@ describe("answer with a stubbed chain", () => {
     const p = await answer("pause");
     expect(p.text).toBe(`pause from the owner ${O}: would ACCEPT, nothing sent.`);
     expect(p.tx).toMatchObject({ field: "paused", data: encodeFunctionData({ abi: vaultAbi, functionName: "pause" }) });
+  });
+
+  it("recheck blocks a tx built on stale params so another change cannot be undone", async () => {
+    const reads = { params: [...params], paused: false, owner: O };
+    const { answer, recheck } = await load(reads);
+    const a = await answer("set cap 3");
+    expect(await recheck("set cap 3", a.tx!)).toBeNull();
+    reads.params[4] = 50;
+    expect(await recheck("set cap 3", a.tx!)).toMatch(/^Not sent: the vault changed since this reply\. Now: set per-trade cap to 3 USDT/);
+    reads.params[0] = 3_000_000n;
+    expect(await recheck("set cap 3", a.tx!)).toMatch(/REFUSED: tradeUsdt: no change/);
   });
 
   it("an owner-side revert gives no tx", async () => {

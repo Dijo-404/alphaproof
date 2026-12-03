@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { createPublicClient, custom, formatUnits, type Hex } from "viem";
-import { QUICK, answer, type Answer, type Tx } from "@/lib/chat";
+import { QUICK, answer, recheck, type Answer, type Tx } from "@/lib/chat";
 import { VAULT, client, hsk, vaultAbi } from "@/lib/chain";
 import { ensureChain, eth, useSession } from "@/lib/session";
 import { Tag, short } from "@/components/tag";
@@ -117,13 +117,16 @@ export default function Agent() {
     setBusy(false);
   }
 
-  async function sign(i: number, tx: Tx) {
+  async function sign(i: number, q: string, tx: Tx) {
     const say = (m: string) => setSent((s) => ({ ...s, [i]: m }));
     const p = eth();
     if (!p) return say("No browser wallet found.");
     say("Waiting for the wallet");
     try {
       await ensureChain(p);
+      if (Number(await p.request({ method: "eth_chainId" })) !== hsk.id) return say(`Not sent: the wallet is not on ${hsk.name}.`);
+      const stale = await recheck(q, tx);
+      if (stale) return say(stale);
       const hash = (await p.request({ method: "eth_sendTransaction", params: [{ from: tx.owner, to: tx.to, data: tx.data }] })) as Hex;
       say(`Sent ${short(hash)}, waiting for it to be mined`);
       const r = await createPublicClient({ chain: hsk, transport: custom(p) }).waitForTransactionReceipt({ hash });
@@ -171,7 +174,7 @@ export default function Agent() {
                   <div className="turn-a">
                     {l.a.tag === "REFUSED" ? <span className="tag tag-refused">REFUSED</span> : <Tag label={l.a.tag} />}
                     <Reply a={l.a} />
-                    {l.a.tx && <Sign tx={l.a.tx} status={sent[i]} onSign={() => sign(i, l.a!.tx!)} />}
+                    {l.a.tx && <Sign tx={l.a.tx} status={sent[i]} onSign={() => sign(i, l.q, l.a!.tx!)} />}
                   </div>
                 ) : (
                   <p className="turn-a muted">
