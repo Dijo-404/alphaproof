@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { formatUnits } from "viem";
@@ -194,6 +195,9 @@ export default function Agent() {
               <p className="caption">Read from the vault contract. A refused command lights the rule it hit.</p>
             </>
           )}
+          <Link href="/signals#safety" className="quiet-link">
+            All safety layers
+          </Link>
         </aside>
       </div>
     </div>

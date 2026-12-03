@@ -127,6 +127,21 @@ Work is split into GitHub issues that can run in parallel. Read [AGENTS.md](AGEN
 
 The keeper holds a burner key with capped permissions and cannot withdraw vault funds. Never commit keys or `.env` files. Nothing here is financial advice, and no part of this project makes a performance claim.
 
+Each layer, where it is enforced and its status (also on [/signals](https://alphaproof.vercel.app/signals#safety)):
+
+| Layer | Enforced by | Status |
+| --- | --- | --- |
+| Vault rules: trade cap, hard cap, cooldown, slippage, TWAP and ref checks | ON-CHAIN vault | LIVE (TESTNET) |
+| Only the owner can withdraw or pause | ON-CHAIN vault | LIVE (TESTNET) |
+| A trade needs a fresh committed UP prediction | ON-CHAIN vault / PredictionLog | LIVE (TESTNET) |
+| Every transaction is simulated before it is sent | KEEPER | NOT LIVE YET |
+| Kill switch stops all sends | KEEPER | NOT LIVE YET |
+| Daily transaction and gas budgets | KEEPER | NOT LIVE YET |
+| Hash-chained audit log of every action | KEEPER | NOT LIVE YET |
+| Spend cap, recipient allowlist, typed yes twice | HSP BUYER | NOT LIVE YET |
+| Rate limit on orders | SELLER | NOT LIVE YET |
+| Scraped news is sanitized and fails closed | NEWS GATE | NOT LIVE YET |
+
 ## License
 
 [MIT](LICENSE)

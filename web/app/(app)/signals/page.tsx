@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EXPLORER } from "@/lib/chain";
+import { EXPLORER, VAULT } from "@/lib/chain";
 import { feed, REASONS } from "@/lib/feed";
 import { Stamp, Tag } from "@/components/tag";
 
@@ -16,6 +16,19 @@ const flow: [string, string][] = [
   ["seller waits for payment-safe and a verified merchant", "query_payment"],
   ["seller returns the current committed call id and its commit tx", "GET /signal/:flow_id"],
   ["buyer checks that id on /verify", "/verify"],
+];
+
+const safety: [string, string, boolean][] = [
+  ["Vault rules: trade cap, hard cap, cooldown, slippage, TWAP and ref checks", "ON-CHAIN vault", true],
+  ["Only the owner can withdraw or pause", "ON-CHAIN vault", true],
+  ["A trade needs a fresh committed UP prediction", "ON-CHAIN vault / PredictionLog", true],
+  ["Every transaction is simulated before it is sent", "KEEPER", false],
+  ["Kill switch stops all sends", "KEEPER", false],
+  ["Daily transaction and gas budgets", "KEEPER", false],
+  ["Hash-chained audit log of every action", "KEEPER", false],
+  ["Spend cap, recipient allowlist, typed yes twice", "HSP BUYER", false],
+  ["Rate limit on orders", "SELLER", false],
+  ["Scraped news is sanitized and fails closed", "NEWS GATE", false],
 ];
 
 export default async function Signals() {
@@ -145,6 +158,35 @@ export default async function Signals() {
           </section>
         </div>
       </div>
+
+      <section className="panel" id="safety">
+        <div className="panel-head">
+          <h2>Safety layers</h2>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>Enforced by</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {safety.map(([layer, where, chain]) => (
+                <tr key={layer}>
+                  <td>{layer}</td>
+                  <td>{where}</td>
+                  <td>
+                    <Tag label={chain && VAULT ? "LIVE" : "NOT LIVE YET"} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="caption">On-chain rules hold even if the keeper key leaks. The keeper, HSP and news layers stay NOT LIVE YET until they run on real sends.</p>
+      </section>
     </div>
   );
 }
