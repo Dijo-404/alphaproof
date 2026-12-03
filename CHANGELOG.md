@@ -61,6 +61,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- `docs/THREAT.md` threat 11 for the HSP buyer, seller and news gate, budget limits in threat 10, and the seller bind and buyer cap variables in `docs/HSP.md` (#40).
 - Safety table rows on `/signals` and in the README: the news gate can only make the keeper hold back (a failed gate means no gate, not a stop), and the audit log covers keeper sends, not every action (#43).
 - Keeper safety layer: the kill switch and budget are checked right before the send (after the simulation, not before it), a tx counts toward `MAX_TX_PER_DAY` before it is broadcast, a failed broadcast is audited, and `verifyAudit` reports a `null` line instead of throwing (#40).
 - HSP buyer also checks the permit2 `spender` against `PAY_TO_ALLOW`, since the unsigned `pay_to` does not bind who can pull the tokens (#41).

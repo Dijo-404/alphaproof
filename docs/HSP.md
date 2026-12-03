@@ -35,7 +35,10 @@ Keys live only in local `.env` files, which git ignores. Never paste them into l
 | --- | --- | --- |
 | `HSP_MERCHANT` | keeper (seller) | Merchant name registered with HSP; also the `expected_merchant_name` for `query_payment` |
 | `HSP_PAY_TO` | keeper (seller) | Address that receives the payment |
+| `SIGNAL_PORT`, `SIGNAL_HOST` | keeper (seller) | Port (default 8787) and bind address (default 127.0.0.1). Set `SIGNAL_HOST` only when buyers reach the seller directly, not through a proxy on the same host |
 | `PAYER_KEY` | `scripts/pay.mjs` (buyer) | Private key that signs the EIP-712 mandate |
+| `MAX_PAY_RAW`, `MAX_PAY_RAW_PER_DAY` | `scripts/pay.mjs` (buyer) | Required caps in token base units, per payment and per UTC day |
+| `PAY_TO_ALLOW` | `scripts/pay.mjs` (buyer) | Required comma list of addresses a `pay_to` or permit2 spender may be |
 | `NEXT_PUBLIC_SIGNAL_URL` | web | Public seller URL shown on `/signals`; unset shows NOT LIVE YET |
 | `FIRECRAWL_API_KEY` | model (news gate) | Firecrawl search key |
 | `NEWS_OUT`, `NEWS_EVERY_MIN` | model (news gate) | Gate JSON path (under pm2 it defaults to `NEWS_GATE`, so both sides use one file) and loop interval in minutes (default 30) |
