@@ -57,8 +57,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Web landing: copy renders at once (loader caps at 1.2 s and gates only the 3D), floating pill topbar with one brass "Open the record", record cards read "UP > 10 TICKS" with P(MOVE > K), focus falloff and a brass frame on the front card, caption plus Older/Newer scrub and a keyboard list of records, stacked sticky How-it-works cards, mono limit grid, LIVE scoreboard strip, brass trust strip and a footer ticker; three.js now survives missing WebGL, disposes its context and renders on demand; global brass primary buttons, mono figures, thin scrollbar and `app/error.tsx` (#35).
 
 ### Fixed
-- Signal seller serves only orders it created, checks the payment recipient, and hides upstream errors from clients (#38).
 
+- Signal seller serves only orders it created, checks the payment recipient, and hides upstream errors from clients (#38).
 - `model/news.py`: the Firecrawl key is stripped before use and masked in the gate `error` field, so a key with a stray newline can no longer be written into the gate JSON (#36).
 - Judge guide title and README link say 6 minutes now that the `/signals` step adds 30 s (#39).
 - Keeper news gate: a gate whose `ts` is more than 60 s in the future is ignored as `GATE_STALE`, so a bad clock or a microsecond `ts` cannot hold the keeper in reason-4 abstain forever (#37).
