@@ -36,6 +36,7 @@ All rows below run on HSK testnet, chain 133, explorer `testnet-explorer.hskchai
 | 00:13 Dec 3 | Web app deployed on Vercel, reading chain 133 | [alphaproof.vercel.app](https://alphaproof.vercel.app) | TESTNET |
 | 04:30–04:40 Dec 3 | `/verify` on the live site shows MATCH at block 36533152: "All 38 resolved scores recompute to the same totals", deep TWAP check 10 of 10 pass. `node scripts/verify.mjs` against `https://testnet.hsk.xyz` also prints MATCH | [screenshot](https://github.com/Dijo-404/alphaproof/blob/main/evidence/verify-match.png) · [/verify](https://alphaproof.vercel.app/verify) | TESTNET |
 | 04:30–04:40 Dec 3 | Count update from `scoreboard()` at block 36533152: 44 commits, 15 abstentions, 38 resolved, 0 void, 0 hits, sumBrier1e8 135653387, mean Brier 0.0357 over 38 (small sample, not evidence of skill) | [read contract](https://testnet-explorer.hskchain.net/address/0x1c9605058078c35515c9CB0627C4Ca985b78c2Db?tab=read_contract) | TESTNET |
+| 09:43 Dec 3 | Keeper updated on the VM to the safety layer build (#40) and the reveal pass (#46). It revealed calls 0 to 40 in its first minutes; every `reveal` matched its committed hash, first [tx](https://testnet-explorer.hskchain.net/tx/0xcbe41609632e1d462fca8fcb665f831da37461bc83675b5992408d7b562c1091) | [`keeper/src/reveal.ts`](../keeper/src/reveal.ts) | TESTNET |
 | — | `PredictionLog` and `AgentVault` deployed on mainnet (chain 177) | none: burner addresses hold 0 HSK on chain 177 | NOT LIVE YET |
 
 ## Mainnet status
