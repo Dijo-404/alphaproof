@@ -88,6 +88,10 @@ cast call 0xf394a032f37c87d3858Ac39Db9fe91F1272837C9 "observe(uint32[])(int56[],
 
 `endTick = floor((cum[1] - cum[0]) / 600)` when you resolve right at the due time. If it was resolved later, use `[t - due + 600, t - due]` as the offsets, where `t` is the resolve block's timestamp.
 
+## 6. `/signals` (30 s)
+
+Open [alphaproof.vercel.app/signals](https://alphaproof.vercel.app/signals). It shows the Track 2 flow: another agent pays 1 USD over HSP, gets the current committed call id and checks it on `/verify`. The payment path is NOT LIVE YET; it waits on HSP allowlisting our IP. The news gate count (abstentions with reason 4) is read from chain, LIVE (TESTNET). Details: [`docs/HSP.md`](HSP.md).
+
 ## What is not claimed
 
 We make no performance claim. The record shows calibration (Brier against climatology), not trading results. No swap has gone through the vault yet (NOT LIVE YET). Model and backtest details: [`docs/model-card.md`](model-card.md). Open risks: [`docs/THREAT.md`](THREAT.md).

@@ -1,0 +1,63 @@
+# HSP paid signals (Track 2)
+
+Status: NOT LIVE YET. No HSP payment has gone through. This page changes when a real payment and its receipt are on record.
+
+Another agent pays 1 USD through HSP Agentic Payment (HashKey Settlement Platform) and gets the id of the call AlphaProof has already committed to `PredictionLog`. The call was on chain before the payment, so the buyer checks it on `/verify` instead of trusting the seller. The page at `/signals` shows the same flow.
+
+HSP runs an MCP server at `https://mcp-qa.hashkeymerchant.com/` (Streamable HTTP) with these tools: `get_chain_config`, `create_order`, `get_order`, `prepare_payment`, `finalize_payment`, `estimate_fee`, `submit_payment`, `query_payment`. The client lists the tools at start and stops if one is missing. It reads the live input schemas and never invents fields.
+
+## Flow
+
+1. The buyer calls the seller: `POST <seller>/signal/order`.
+2. The seller (`keeper/src/sell.ts`) calls `create_order` with `merchant_name` from `HSP_MERCHANT`, `pay_to` from `HSP_PAY_TO`, a cart mandate of 1 USD (`amount.currency` USD) and x402 method data (`supported_methods: ["https://www.x402.org/"]`, `x402Version: 2`, network and token from `get_chain_config`). It returns `flow_id`, `payment_request_id` and `payment_url`.
+3. The buyer (`scripts/pay.mjs`) calls `prepare_payment`. It returns `eip712`, `cart_hash`, `token_total_raw`, `quote_expires_at`, `payment_payload` and `payment_mandate_contents`. A quote is valid for 5 minutes. On expiry or error `30043` the buyer asks for a new quote. It never creates a second order after a timeout.
+4. The buyer signs the `eip712` data with its own key and calls `finalize_payment(signature, payment_payload, payment_mandate_contents, cart_hash)`. That returns `payment_mandate_json`.
+5. The buyer calls `submit_payment(payment_mandate_json)`. `payment.tx_signature` is the payment tx hash.
+6. The buyer polls `query_payment` every 15 s. Status moves through `payment-submitted`, `payment-verified`, `payment-processing`, `payment-included`, then `payment-safe` and `payment-finalized`. It stops on `payment-failed` or `timeout`.
+7. The buyer calls `GET <seller>/signal/<flow_id>`. The seller calls `query_payment` with `expected_merchant_name`. Only on `payment-safe` or `payment-finalized` with `attribution_verified: true` does it return the latest committed prediction id, direction, `pBps`, commit tx and the `/verify` URL. It stores each receipt in a git-ignored JSONL file.
+8. The buyer opens `/verify` and finds that id. The commit block comes before the payment, so the call was not picked after the fact.
+
+## Human steps
+
+An agent cannot do these. They need accounts, keys or funds.
+
+1. **IP allowlist.** HSP only answers allowlisted IPs. Send HSP the egress IP of the VM that runs the seller and of the machine that runs `pay.mjs`. Calls from any other IP fail.
+2. **Wallet login.** Log in to HSP with the team wallet to set up the merchant. Its name goes in `HSP_MERCHANT`.
+3. **Approvals.** The payer wallet must approve the payment token for HSP by hand. `pay.mjs` never sends approvals.
+4. **Funding.** Fund the payer wallet with the payment token and gas on the network that `get_chain_config` names. `pay.mjs` never funds anything.
+
+## Environment
+
+Keys live only in local `.env` files, which git ignores. Never paste them into logs or issues.
+
+| Variable | Where | What |
+| --- | --- | --- |
+| `HSP_MERCHANT` | keeper (seller) | Merchant name registered with HSP; also the `expected_merchant_name` for `query_payment` |
+| `HSP_PAY_TO` | keeper (seller) | Address that receives the payment |
+| `PAYER_KEY` | `scripts/pay.mjs` (buyer) | Private key that signs the EIP-712 mandate |
+| `NEXT_PUBLIC_SIGNAL_URL` | web | Public seller URL shown on `/signals`; unset shows NOT LIVE YET |
+| `FIRECRAWL_API_KEY` | model (news gate) | Firecrawl search key |
+| `NEWS_OUT`, `NEWS_EVERY_MIN` | model (news gate) | Gate JSON path and loop interval in minutes (default 30) |
+| `NEWS_GATE` | keeper | Path to the gate JSON; unset leaves the keeper unchanged |
+
+The full lists are in the `.env.example` files.
+
+## Run pay.mjs
+
+```bash
+node scripts/pay.mjs --help
+```
+
+1. Put `PAYER_KEY` in a local `.env` and run from an allowlisted IP.
+2. The script asks the seller for an order, then calls `prepare_payment` and prints `pay_to`, the payer address and `token_total_raw`. Type `yes` to sign.
+3. After `finalize_payment` it prints the same fields again. Type `yes` to submit. Anything else stops the run.
+4. It polls `query_payment` every 15 s and prints the status and the payment tx hash.
+5. Once the status is `payment-safe` or `payment-finalized`, it fetches the receipt and prints the call id and the `/verify` URL.
+
+The script never approves by itself, never sends token approvals and never funds a wallet.
+
+## News gate (reason 4)
+
+`model/news.py` asks Firecrawl for the last day of HashKey Chain news. Laya (`convaiinnovations/laya`, Apache-2.0), an open decision model, reads the headlines and answers two questions: the regime (`calm`, `risk_off`, `risk_on`) and whether a major negative event happened. Its probabilities ship over-confident, so we label them UNCALIBRATED. A risk event is `risk_off` at 0.6 or more, or a major negative event at 0.7 or more. On any Firecrawl or Laya error the gate writes `risk_event: false`, so a broken gate never adds a skip.
+
+When `NEWS_GATE` points at a fresh gate file with `risk_event: true`, the keeper calls `abstain(featuresHash, 4)` for every direction. `featuresHash` is `keccak256` of the raw gate file bytes, so anyone holding the file can check it. `/signals` and `/dashboard` count these abstentions from chain events (LIVE (TESTNET)).

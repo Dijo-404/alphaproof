@@ -52,6 +52,12 @@ Every number we publish carries one of these labels: LIVE, BACKTEST, BASELINE, S
 3. Trades go only through `AgentVault`. It checks size, cooldown, daily loss, TWAP deviation, reference-price deviation and slippage on chain, so the agent's own key gets refused when it breaks a rule.
 4. `/verify` recomputes every score in the browser from chain events and pool state, and compares the result with `scoreboard()`.
 
+## Track 2: paid signals
+
+NOT LIVE YET: no HSP payment has gone through.
+
+Another agent pays 1 USD through HSP Agentic Payment and gets the id of the call AlphaProof has already committed on chain, then checks that id on `/verify`. The seller (`keeper/src/sell.ts`) only answers once `query_payment` reports `payment-safe` or `payment-finalized` with a verified merchant. The buyer CLI (`scripts/pay.mjs`) asks for a typed yes before it signs and before it submits. A news gate (Firecrawl search, Laya decisions, probabilities UNCALIBRATED) makes the keeper abstain with reason 4 on a risk event, so the skip is on chain. Flow, human steps and env vars: [docs/HSP.md](docs/HSP.md). Page: `/signals`.
+
 ## Repo map
 
 | Path | What |

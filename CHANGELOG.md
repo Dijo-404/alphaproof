@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- Web `/signals` page (HSP paid signal flow, seller endpoint from `NEXT_PUBLIC_SIGNAL_URL` or NOT LIVE YET, current committed call, reason 4 news gate count from chain), sidebar link, `REASONS[4]`, `docs/HSP.md`, README Track 2 section and a `/signals` judge step (#39).
 - Keeper news gate: `NEWS_GATE` points at the gate JSON from `model/news.py`; on `risk_event` both directions abstain with reason 4 and featuresHash = keccak256 of the raw file bytes, a gate older than 2x `NEWS_EVERY_MIN` or malformed logs `GATE_STALE` and is ignored, logs carry `GATE` and `commits.jsonl` rows a `gate` field; unset keeps the keeper unchanged (#37).
 - `model/news.py` news gate: Firecrawl v2 news search (last day) for HashKey/HSK, Laya (`convaiinnovations/laya`) regime and major-negative-event decision with UNCALIBRATED probabilities, canonical gate JSON with sha256, fails to no-gate on any error; `--once` or a `NEWS_EVERY_MIN` loop (#36).
 - `docs/SUBMIT.md`: TESTNET BUIDL field drafts, DRAFT X posts, a 2:30 video shot list for the current site flow, and the 9.5 QA checklist run with findings; build doc voice-over and risk row reworded to drop banned words (#25).
