@@ -65,6 +65,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 - HSP seller order and buyer payment now match the live MCP schema: chain 133 USDC (eip3009) from `get_chain_config`, x402 `CartMandate` contents, `prepare_payment` protocol.
+- `scripts/pay.mjs` keeps piped answers (`(echo yes; echo yes) | node scripts/pay.mjs ...`) instead of dropping lines that arrive before the prompt.
 
 - Agent risk chat re-reads the vault and the wallet chain right before signing and sends nothing if the params changed since the reply, so an old setParams cannot undo a newer tighter value (#44).
 - README: add the missing "Hackathon requirements" section (submission and Track 1 rows with honest status labels) and retake the `/agent` screenshot with the tighten-only risk chat (#45).

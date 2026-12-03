@@ -70,7 +70,21 @@ if (seller && !opt.flow && !opt.request) {
 if (!merchant) throw new Error("no merchant name: pass --merchant or set HSP_MERCHANT");
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
-const ask = async (q) => (await rl.question(`${q}: `)).trim() === "yes";
+const lines = [];
+const waiting = [];
+let ended = false;
+rl.on("line", (l) => (waiting.length ? waiting.shift()(l) : lines.push(l)));
+rl.on("close", () => {
+  ended = true;
+  waiting.splice(0).forEach((r) => r(""));
+});
+// piped answers arrive before the question, so queue them instead of using rl.question
+const ask = async (q) => {
+  process.stdout.write(`${q}: `);
+  const a = lines.length ? lines.shift() : ended ? "" : await new Promise((r) => waiting.push(r));
+  if (!process.stdin.isTTY) console.log(a);
+  return a.trim() === "yes";
+};
 const { call, close } = await hsp.connect();
 try {
   const r = await hsp.pay(call, ref, merchant, hsp.payer(key), { ask, show }, limits);
