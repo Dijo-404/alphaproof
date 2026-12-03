@@ -44,7 +44,7 @@ export function verifyAudit(file: string): { ok: true; lines: number } | { ok: f
     } catch {
       return { ok: false, line: i + 1 };
     }
-    if (r.prev !== prev || r.hash !== hashOf(r)) return { ok: false, line: i + 1 };
+    if (!r || r.prev !== prev || r.hash !== hashOf(r)) return { ok: false, line: i + 1 };
     prev = r.hash;
   }
   return { ok: true, lines: all.length };

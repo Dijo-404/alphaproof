@@ -38,5 +38,8 @@ describe("audit chain", () => {
     expect(verifyAudit(swapped)).toEqual({ ok: false, line: 2 });
     appendFileSync(file, "{not json\n");
     expect(verifyAudit(file)).toEqual({ ok: false, line: 4 });
+    const nul = join(dir, "g.jsonl");
+    writeFileSync(nul, [rows[0], "null"].join("\n") + "\n");
+    expect(verifyAudit(nul)).toEqual({ ok: false, line: 2 });
   });
 });

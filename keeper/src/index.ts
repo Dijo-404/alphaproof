@@ -63,20 +63,26 @@ async function sendNow(
     log(`dry ${functionName}(${summary})`);
     return undefined;
   }
-  const stop = killed(cfg.killFile) ? "KILLED" : overBudget(budget, Date.now(), cfg.maxTxPerDay, cfg.maxGasWeiPerDay) ? "BUDGET" : undefined;
-  if (stop) {
-    log(`${stop} ${functionName}(${summary}) not sent, txs today ${budget.txs} gasWei ${budget.gasWei}`);
-    audit(functionName, summary, null, stop);
-    return undefined;
-  }
   const { request, error } = await preflight(pub, { account, address, abi, functionName, args });
   if (error !== undefined) {
     log(`${functionName} refused (simulation) ${error} args ${summary}`);
     audit(functionName, summary, null, `refused ${error}`);
     return undefined;
   }
-  const hash = await wallet.writeContract(request);
+  const stop = killed(cfg.killFile) ? "KILLED" : overBudget(budget, Date.now(), cfg.maxTxPerDay, cfg.maxGasWeiPerDay) ? "BUDGET" : undefined;
+  if (stop) {
+    log(`${stop} ${functionName}(${summary}) not sent, txs today ${budget.txs} gasWei ${budget.gasWei}`);
+    audit(functionName, summary, null, stop);
+    return undefined;
+  }
   budget.txs++;
+  let hash: Hex;
+  try {
+    hash = await wallet.writeContract(request);
+  } catch (e) {
+    audit(functionName, summary, null, `send failed ${errorName(e)}`);
+    throw e;
+  }
   onHash?.(hash);
   let receipt: TransactionReceipt;
   try {
