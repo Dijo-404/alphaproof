@@ -5,3 +5,4 @@ requests>=2.31
 eth-abi>=5.0
 pycryptodome>=3.20
 pytest>=8.0
+laya>=0.5
